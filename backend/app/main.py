@@ -1166,6 +1166,17 @@ def public_rsvp_respond(req: PublicRsvpRespondRequest) -> PublicRsvpInfoResponse
     if err or guest is None or pass_rec is None:
         return PublicRsvpInfoResponse(valid=False, reason=err or "Invalid RSVP token.")
 
+    already_same = guest.rsvp_status == req.response
+    already_seated_if_confirmed = (
+        req.response != "confirmed"
+        or (
+            state.approved_plan is not None
+            and guest.guest_id in state.approved_plan.assignments
+        )
+    )
+    if already_same and already_seated_if_confirmed:
+        return get_public_rsvp_info(store, state, req.token)
+
     guest.rsvp_status = req.response
     if req.response == "declined" and state.approved_plan is not None:
         state.approved_plan.assignments.pop(guest.guest_id, None)

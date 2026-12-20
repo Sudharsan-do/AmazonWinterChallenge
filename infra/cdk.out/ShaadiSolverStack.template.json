@@ -328,7 +328,7 @@
     ],
     "Code": {
      "ImageUri": {
-      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:a3f776f24909931a3989b22bdd9d5a5ee6475629f945b4cc1ae5b802d7c7d104"
+      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:cd93c1d74ffd85878cea4aec36c0b1a5ddde738b480dc0a4508cd3e6183a5133"
      }
     },
     "Environment": {
@@ -386,7 +386,7 @@
    ],
    "Metadata": {
     "aws:cdk:path": "ShaadiSolverStack/ShaadiApiLambda/Resource",
-    "aws:asset:path": "asset.a3f776f24909931a3989b22bdd9d5a5ee6475629f945b4cc1ae5b802d7c7d104",
+    "aws:asset:path": "asset.cd93c1d74ffd85878cea4aec36c0b1a5ddde738b480dc0a4508cd3e6183a5133",
     "aws:asset:dockerfile-path": "Dockerfile.lambda",
     "aws:asset:property": "Code.ImageUri"
    }
@@ -524,7 +524,7 @@
     ],
     "Code": {
      "ImageUri": {
-      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:a3f776f24909931a3989b22bdd9d5a5ee6475629f945b4cc1ae5b802d7c7d104"
+      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:cd93c1d74ffd85878cea4aec36c0b1a5ddde738b480dc0a4508cd3e6183a5133"
      }
     },
     "Environment": {
@@ -587,7 +587,7 @@
    ],
    "Metadata": {
     "aws:cdk:path": "ShaadiSolverStack/ShaadiMailerLambda/Resource",
-    "aws:asset:path": "asset.a3f776f24909931a3989b22bdd9d5a5ee6475629f945b4cc1ae5b802d7c7d104",
+    "aws:asset:path": "asset.cd93c1d74ffd85878cea4aec36c0b1a5ddde738b480dc0a4508cd3e6183a5133",
     "aws:asset:dockerfile-path": "Dockerfile.lambda",
     "aws:asset:property": "Code.ImageUri"
    }

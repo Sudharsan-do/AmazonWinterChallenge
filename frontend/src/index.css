@@ -263,6 +263,59 @@
   animation-delay: var(--bub-delay, 0s);
 }
 
+@keyframes rsvp-panel-in {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes rsvp-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes rsvp-confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) rotate(0deg) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--cf-x, 18px), 84px, 0) rotate(var(--cf-r, 220deg)) scale(0.95);
+  }
+}
+
+.anim-rsvp-in {
+  animation: rsvp-panel-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-rsvp-pop {
+  animation: rsvp-pop 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-rsvp-confetti {
+  animation: rsvp-confetti-fall var(--cf-dur, 1.4s) cubic-bezier(0.16, 0.84, 0.44, 1) forwards;
+  animation-delay: var(--cf-delay, 0s);
+}
+
 .reduced-motion .anim-snow,
 .reduced-motion .anim-winter-a,
 .reduced-motion .anim-winter-b,
@@ -272,7 +325,10 @@
 .reduced-motion .anim-diya,
 .reduced-motion .anim-steam,
 .reduced-motion .anim-chat-bob,
-.reduced-motion .anim-bubble {
+.reduced-motion .anim-bubble,
+.reduced-motion .anim-rsvp-in,
+.reduced-motion .anim-rsvp-pop,
+.reduced-motion .anim-rsvp-confetti {
   animation: none !important;
 }
 
@@ -286,7 +342,10 @@
   .anim-diya,
   .anim-steam,
   .anim-chat-bob,
-  .anim-bubble {
+  .anim-bubble,
+  .anim-rsvp-in,
+  .anim-rsvp-pop,
+  .anim-rsvp-confetti {
     animation: none !important;
   }
 }

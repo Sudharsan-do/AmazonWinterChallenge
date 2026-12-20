@@ -1,16 +1,16 @@
 {
   "version": "55.0.0",
   "files": {
-    "36e2dd93058bcff1c2b5bbac3e706589ffe2a94318e6f852a6fa907a13986ade": {
+    "3762f415c54dda35dee04d086ee7de294f10ddc35dbdaaa090ba32011de512e0": {
       "displayName": "ShaadiSolverStack Template",
       "source": {
         "path": "ShaadiSolverStack.template.json",
         "packaging": "file"
       },
       "destinations": {
-        "426143721277-ap-south-1-2ad55045": {
+        "426143721277-ap-south-1-ed0066e9": {
           "bucketName": "cdk-hnb659fds-assets-426143721277-ap-south-1",
-          "objectKey": "36e2dd93058bcff1c2b5bbac3e706589ffe2a94318e6f852a6fa907a13986ade.json",
+          "objectKey": "3762f415c54dda35dee04d086ee7de294f10ddc35dbdaaa090ba32011de512e0.json",
           "region": "ap-south-1",
           "assumeRoleArn": "arn:${AWS::Partition}:iam::426143721277:role/cdk-hnb659fds-file-publishing-role-426143721277-ap-south-1"
         }
@@ -18,17 +18,17 @@
     }
   },
   "dockerImages": {
-    "a3f776f24909931a3989b22bdd9d5a5ee6475629f945b4cc1ae5b802d7c7d104": {
+    "cd93c1d74ffd85878cea4aec36c0b1a5ddde738b480dc0a4508cd3e6183a5133": {
       "displayName": "ShaadiApiLambda/AssetImage",
       "source": {
-        "directory": "asset.a3f776f24909931a3989b22bdd9d5a5ee6475629f945b4cc1ae5b802d7c7d104",
+        "directory": "asset.cd93c1d74ffd85878cea4aec36c0b1a5ddde738b480dc0a4508cd3e6183a5133",
         "dockerFile": "Dockerfile.lambda",
         "platform": "linux/arm64"
       },
       "destinations": {
-        "426143721277-ap-south-1-a3fe3ecf": {
+        "426143721277-ap-south-1-9bd32ba1": {
           "repositoryName": "cdk-hnb659fds-container-assets-426143721277-ap-south-1",
-          "imageTag": "a3f776f24909931a3989b22bdd9d5a5ee6475629f945b4cc1ae5b802d7c7d104",
+          "imageTag": "cd93c1d74ffd85878cea4aec36c0b1a5ddde738b480dc0a4508cd3e6183a5133",
           "region": "ap-south-1",
           "assumeRoleArn": "arn:${AWS::Partition}:iam::426143721277:role/cdk-hnb659fds-image-publishing-role-426143721277-ap-south-1"
         }

@@ -203,6 +203,16 @@ def test_400_csv_agent_rollback_html_invite_public_rsvp_and_admin_scanner(
 
     mid_state = client.get("/api/state").json()
     assert sudhar["guest_id"] not in mid_state["approved_plan"]["assignments"]
+    ver_after_decline = mid_state["version"]
+
+    # Repeated identical decline is idempotent (no duplicate version bump or re-solve)
+    dec_repeat = client.post(
+        "/api/rsvp/public/respond",
+        json={"token": qr_sudhar["token"], "response": "declined"},
+    ).json()
+    assert dec_repeat["valid"] is True
+    assert dec_repeat["rsvp_status"] == "declined"
+    assert client.get("/api/state").json()["version"] == ver_after_decline
 
     # 6. Admin QR Scanner scans the declined/pending guest's QR -> confirms RSVP & auto-seats!
     scan_res = client.post(
