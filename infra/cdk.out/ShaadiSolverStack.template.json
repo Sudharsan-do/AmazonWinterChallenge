@@ -282,6 +282,14 @@
       },
       {
        "Action": [
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:DescribeSecret"
+       ],
+       "Effect": "Allow",
+       "Resource": "arn:aws:secretsmanager:ap-south-1:426143721277:secret:shaadi-solver/gemini-api-key-8D0f7f"
+      },
+      {
+       "Action": [
         "sqs:SendMessage",
         "sqs:GetQueueAttributes",
         "sqs:GetQueueUrl"
@@ -328,7 +336,7 @@
     ],
     "Code": {
      "ImageUri": {
-      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:cd93c1d74ffd85878cea4aec36c0b1a5ddde738b480dc0a4508cd3e6183a5133"
+      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:08695a641a649cd3d264eca32f656c8017c45fba7b9110bde85e465cee972243"
      }
     },
     "Environment": {
@@ -364,10 +372,14 @@
       "PUBLIC_APP_URL": "https://shaadi-seating-solver-icer6o.amplify.app",
       "EMAIL_TEST_MODE": "true",
       "TEST_RECIPIENT_EMAIL": "sudharraj2205@gmail.com",
-      "USE_BEDROCK_AGENT": "true",
+      "USE_BEDROCK_AGENT": "false",
       "BEDROCK_REGION": "ap-south-1",
       "BEDROCK_MODEL_ID": "in.anthropic.claude-haiku-4-5-20251001-v1:0",
-      "BEDROCK_MAX_TOKENS": "2048"
+      "BEDROCK_MAX_TOKENS": "2048",
+      "LLM_PROVIDER": "gemini",
+      "GEMINI_MODEL_ID": "gemini-3.5-flash-lite",
+      "GEMINI_MAX_TOKENS": "2048",
+      "GEMINI_SECRET_ARN": "arn:aws:secretsmanager:ap-south-1:426143721277:secret:shaadi-solver/gemini-api-key-8D0f7f"
      }
     },
     "MemorySize": 2048,
@@ -386,7 +398,7 @@
    ],
    "Metadata": {
     "aws:cdk:path": "ShaadiSolverStack/ShaadiApiLambda/Resource",
-    "aws:asset:path": "asset.cd93c1d74ffd85878cea4aec36c0b1a5ddde738b480dc0a4508cd3e6183a5133",
+    "aws:asset:path": "asset.08695a641a649cd3d264eca32f656c8017c45fba7b9110bde85e465cee972243",
     "aws:asset:dockerfile-path": "Dockerfile.lambda",
     "aws:asset:property": "Code.ImageUri"
    }
@@ -524,7 +536,7 @@
     ],
     "Code": {
      "ImageUri": {
-      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:cd93c1d74ffd85878cea4aec36c0b1a5ddde738b480dc0a4508cd3e6183a5133"
+      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:08695a641a649cd3d264eca32f656c8017c45fba7b9110bde85e465cee972243"
      }
     },
     "Environment": {
@@ -560,7 +572,7 @@
       "PUBLIC_APP_URL": "https://shaadi-seating-solver-icer6o.amplify.app",
       "EMAIL_TEST_MODE": "true",
       "TEST_RECIPIENT_EMAIL": "sudharraj2205@gmail.com",
-      "USE_BEDROCK_AGENT": "true",
+      "USE_BEDROCK_AGENT": "false",
       "BEDROCK_REGION": "ap-south-1",
       "BEDROCK_MODEL_ID": "in.anthropic.claude-haiku-4-5-20251001-v1:0",
       "BEDROCK_MAX_TOKENS": "2048"
@@ -587,7 +599,7 @@
    ],
    "Metadata": {
     "aws:cdk:path": "ShaadiSolverStack/ShaadiMailerLambda/Resource",
-    "aws:asset:path": "asset.cd93c1d74ffd85878cea4aec36c0b1a5ddde738b480dc0a4508cd3e6183a5133",
+    "aws:asset:path": "asset.08695a641a649cd3d264eca32f656c8017c45fba7b9110bde85e465cee972243",
     "aws:asset:dockerfile-path": "Dockerfile.lambda",
     "aws:asset:property": "Code.ImageUri"
    }

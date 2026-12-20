@@ -2,6 +2,9 @@
   "app": "python3 app.py",
   "context": {
     "frontend_url": "https://shaadi-seating-solver-icer6o.amplify.app",
-    "extra_frontend_urls": "https://preview-rwbo--shaadi-seating-solver-icer6o.amplify.app"
+    "extra_frontend_urls": "https://preview-rwbo--shaadi-seating-solver-icer6o.amplify.app",
+    "llm_provider": "gemini",
+    "gemini_model_id": "gemini-3.5-flash-lite",
+    "gemini_secret_arn": "arn:aws:secretsmanager:ap-south-1:426143721277:secret:shaadi-solver/gemini-api-key-8D0f7f"
   }
 }

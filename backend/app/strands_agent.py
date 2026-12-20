@@ -35,6 +35,41 @@ DEFAULT_BEDROCK_MODEL_ID = "in.anthropic.claude-haiku-4-5-20251001-v1:0"
 DEFAULT_GEMINI_MODEL_ID = "gemini-3.5-flash-lite"
 
 logger = logging.getLogger(__name__)
+_CACHED_GEMINI_API_KEY: Optional[str] = None
+
+
+def _resolve_gemini_api_key() -> str:
+    """
+    Resolve the Gemini API key:
+    1) GEMINI_API_KEY env var (local dev / explicit override)
+    2) AWS Secrets Manager via GEMINI_SECRET_ARN (cached per warm container)
+    """
+    global _CACHED_GEMINI_API_KEY
+    env_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if env_key:
+        return env_key
+    if _CACHED_GEMINI_API_KEY:
+        return _CACHED_GEMINI_API_KEY
+
+    secret_arn = os.environ.get("GEMINI_SECRET_ARN", "").strip()
+    if secret_arn:
+        try:
+            import boto3
+
+            region = (
+                os.environ.get("AWS_REGION")
+                or os.environ.get("AWS_DEFAULT_REGION")
+                or "ap-south-1"
+            )
+            client = boto3.client("secretsmanager", region_name=region)
+            resp = client.get_secret_value(SecretId=secret_arn)
+            val = (resp.get("SecretString") or "").strip()
+            if val:
+                _CACHED_GEMINI_API_KEY = val
+                return val
+        except Exception as exc:
+            logger.warning("Unable to read GEMINI_SECRET_ARN from Secrets Manager (%s).", exc)
+    return ""
 
 
 def _load_local_env() -> None:
@@ -1735,7 +1770,7 @@ def _build_llm_model() -> tuple[Optional[Any], str]:
     if provider == "local":
         return None, "local"
 
-    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    gemini_key = _resolve_gemini_api_key()
     if gemini_key and provider in ("", "gemini"):
         from strands.models.gemini import GeminiModel
 

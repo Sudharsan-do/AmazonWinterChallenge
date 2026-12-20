@@ -53,6 +53,15 @@ class ShaadiSolverStack(cdk.Stack):
             self.node.try_get_context("bedrock_model_id")
             or "in.anthropic.claude-haiku-4-5-20251001-v1:0"
         )
+        llm_provider = (self.node.try_get_context("llm_provider") or "gemini").lower()
+        gemini_model_id = (
+            self.node.try_get_context("gemini_model_id") or "gemini-3.5-flash-lite"
+        )
+        gemini_secret_arn = self.node.try_get_context("gemini_secret_arn")
+        gemini_secret_name = (
+            self.node.try_get_context("gemini_secret_name")
+            or "shaadi-solver/gemini-api-key"
+        )
         domain_prefix = (
             self.node.try_get_context("cognito_domain_prefix")
             or f"shaadi-solver-{self.account or 'dev'}"
@@ -165,11 +174,30 @@ class ShaadiSolverStack(cdk.Stack):
             # Simple testing toggle: change EMAIL_TEST_MODE to "false" for production guests
             "EMAIL_TEST_MODE": "true",
             "TEST_RECIPIENT_EMAIL": "sudharraj2205@gmail.com",
-            "USE_BEDROCK_AGENT": "true",
+            "USE_BEDROCK_AGENT": "true" if llm_provider == "bedrock" else "false",
             "BEDROCK_REGION": self.region,
             "BEDROCK_MODEL_ID": bedrock_model_id,
             "BEDROCK_MAX_TOKENS": "2048",
         }
+
+        gemini_secret: secretsmanager.ISecret | None = None
+        if gemini_secret_arn:
+            gemini_secret = secretsmanager.Secret.from_secret_complete_arn(
+                self, "GeminiApiKeySecret", gemini_secret_arn
+            )
+        elif llm_provider == "gemini":
+            gemini_secret = secretsmanager.Secret.from_secret_name_v2(
+                self, "GeminiApiKeySecret", gemini_secret_name
+            )
+
+        api_env = {
+            **common_env,
+            "LLM_PROVIDER": llm_provider,
+            "GEMINI_MODEL_ID": gemini_model_id,
+            "GEMINI_MAX_TOKENS": "2048",
+        }
+        if gemini_secret is not None:
+            api_env["GEMINI_SECRET_ARN"] = gemini_secret.secret_arn
 
         # 5. Core FastAPI + OR-Tools + Strands Agent Lambda (Container Image, ARM64)
         api_lambda = _lambda.DockerImageFunction(
@@ -182,10 +210,12 @@ class ShaadiSolverStack(cdk.Stack):
             architecture=_lambda.Architecture.ARM_64,
             memory_size=2048,
             timeout=Duration.seconds(29),
-            environment=common_env,
+            environment=api_env,
         )
         state_table.grant_read_write_data(api_lambda)
         qr_secret.grant_read(api_lambda)
+        if gemini_secret is not None:
+            gemini_secret.grant_read(api_lambda)
         invite_queue.grant_send_messages(api_lambda)
         api_lambda.add_to_role_policy(
             iam.PolicyStatement(
