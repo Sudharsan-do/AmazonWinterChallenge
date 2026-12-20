@@ -80,6 +80,7 @@
      "profile"
     ],
     "CallbackURLs": [
+     "https://shaadi-seating-solver-icer6o.amplify.app/",
      "https://preview-rwbo--shaadi-seating-solver-icer6o.amplify.app/",
      "http://localhost:5173/"
     ],
@@ -88,6 +89,7 @@
     "GenerateSecret": false,
     "IdTokenValidity": 60,
     "LogoutURLs": [
+     "https://shaadi-seating-solver-icer6o.amplify.app/",
      "https://preview-rwbo--shaadi-seating-solver-icer6o.amplify.app/",
      "http://localhost:5173/"
     ],
@@ -326,7 +328,7 @@
     ],
     "Code": {
      "ImageUri": {
-      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:3a5cd24227fdd768c3cf748ad3418ae080710e758c5259bc0edebccc76cebfb7"
+      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:a3f776f24909931a3989b22bdd9d5a5ee6475629f945b4cc1ae5b802d7c7d104"
      }
     },
     "Environment": {
@@ -359,7 +361,7 @@
        "Ref": "InviteQueue75F8E6A8"
       },
       "SES_SENDER_EMAIL": "sudharraj2205@gmail.com",
-      "PUBLIC_APP_URL": "https://preview-rwbo--shaadi-seating-solver-icer6o.amplify.app",
+      "PUBLIC_APP_URL": "https://shaadi-seating-solver-icer6o.amplify.app",
       "EMAIL_TEST_MODE": "true",
       "TEST_RECIPIENT_EMAIL": "sudharraj2205@gmail.com",
       "USE_BEDROCK_AGENT": "true",
@@ -384,7 +386,7 @@
    ],
    "Metadata": {
     "aws:cdk:path": "ShaadiSolverStack/ShaadiApiLambda/Resource",
-    "aws:asset:path": "asset.3a5cd24227fdd768c3cf748ad3418ae080710e758c5259bc0edebccc76cebfb7",
+    "aws:asset:path": "asset.a3f776f24909931a3989b22bdd9d5a5ee6475629f945b4cc1ae5b802d7c7d104",
     "aws:asset:dockerfile-path": "Dockerfile.lambda",
     "aws:asset:property": "Code.ImageUri"
    }
@@ -522,7 +524,7 @@
     ],
     "Code": {
      "ImageUri": {
-      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:3a5cd24227fdd768c3cf748ad3418ae080710e758c5259bc0edebccc76cebfb7"
+      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:a3f776f24909931a3989b22bdd9d5a5ee6475629f945b4cc1ae5b802d7c7d104"
      }
     },
     "Environment": {
@@ -555,7 +557,7 @@
        "Ref": "InviteQueue75F8E6A8"
       },
       "SES_SENDER_EMAIL": "sudharraj2205@gmail.com",
-      "PUBLIC_APP_URL": "https://preview-rwbo--shaadi-seating-solver-icer6o.amplify.app",
+      "PUBLIC_APP_URL": "https://shaadi-seating-solver-icer6o.amplify.app",
       "EMAIL_TEST_MODE": "true",
       "TEST_RECIPIENT_EMAIL": "sudharraj2205@gmail.com",
       "USE_BEDROCK_AGENT": "true",
@@ -585,7 +587,7 @@
    ],
    "Metadata": {
     "aws:cdk:path": "ShaadiSolverStack/ShaadiMailerLambda/Resource",
-    "aws:asset:path": "asset.3a5cd24227fdd768c3cf748ad3418ae080710e758c5259bc0edebccc76cebfb7",
+    "aws:asset:path": "asset.a3f776f24909931a3989b22bdd9d5a5ee6475629f945b4cc1ae5b802d7c7d104",
     "aws:asset:dockerfile-path": "Dockerfile.lambda",
     "aws:asset:property": "Code.ImageUri"
    }
@@ -625,6 +627,7 @@
       "*"
      ],
      "AllowOrigins": [
+      "https://shaadi-seating-solver-icer6o.amplify.app",
       "https://preview-rwbo--shaadi-seating-solver-icer6o.amplify.app",
       "http://localhost:5173"
      ]
@@ -778,118 +781,6 @@
    },
    "Metadata": {
     "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/GET--api--auth--config/Resource"
-   }
-  },
-  "ShaadiHttpApiPOSTapiauthotprequestShaadiApiIntegrationPermissionEA935E24": {
-   "Type": "AWS::Lambda::Permission",
-   "Properties": {
-    "Action": "lambda:InvokeFunction",
-    "FunctionName": {
-     "Fn::GetAtt": [
-      "ShaadiApiLambda8BBB42FF",
-      "Arn"
-     ]
-    },
-    "Principal": "apigateway.amazonaws.com",
-    "SourceArn": {
-     "Fn::Join": [
-      "",
-      [
-       "arn:",
-       {
-        "Ref": "AWS::Partition"
-       },
-       ":execute-api:ap-south-1:426143721277:",
-       {
-        "Ref": "ShaadiHttpApi23F694BA"
-       },
-       "/*/*/api/auth/otp/request"
-      ]
-     ]
-    }
-   },
-   "Metadata": {
-    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/POST--api--auth--otp--request/ShaadiApiIntegration-Permission"
-   }
-  },
-  "ShaadiHttpApiPOSTapiauthotprequest8AC9489E": {
-   "Type": "AWS::ApiGatewayV2::Route",
-   "Properties": {
-    "ApiId": {
-     "Ref": "ShaadiHttpApi23F694BA"
-    },
-    "AuthorizationType": "NONE",
-    "RouteKey": "POST /api/auth/otp/request",
-    "Target": {
-     "Fn::Join": [
-      "",
-      [
-       "integrations/",
-       {
-        "Ref": "ShaadiHttpApiGETapihealthShaadiApiIntegration031BB248"
-       }
-      ]
-     ]
-    }
-   },
-   "Metadata": {
-    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/POST--api--auth--otp--request/Resource"
-   }
-  },
-  "ShaadiHttpApiPOSTapiauthotpverifyShaadiApiIntegrationPermission96C1F4D2": {
-   "Type": "AWS::Lambda::Permission",
-   "Properties": {
-    "Action": "lambda:InvokeFunction",
-    "FunctionName": {
-     "Fn::GetAtt": [
-      "ShaadiApiLambda8BBB42FF",
-      "Arn"
-     ]
-    },
-    "Principal": "apigateway.amazonaws.com",
-    "SourceArn": {
-     "Fn::Join": [
-      "",
-      [
-       "arn:",
-       {
-        "Ref": "AWS::Partition"
-       },
-       ":execute-api:ap-south-1:426143721277:",
-       {
-        "Ref": "ShaadiHttpApi23F694BA"
-       },
-       "/*/*/api/auth/otp/verify"
-      ]
-     ]
-    }
-   },
-   "Metadata": {
-    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/POST--api--auth--otp--verify/ShaadiApiIntegration-Permission"
-   }
-  },
-  "ShaadiHttpApiPOSTapiauthotpverify558C17E9": {
-   "Type": "AWS::ApiGatewayV2::Route",
-   "Properties": {
-    "ApiId": {
-     "Ref": "ShaadiHttpApi23F694BA"
-    },
-    "AuthorizationType": "NONE",
-    "RouteKey": "POST /api/auth/otp/verify",
-    "Target": {
-     "Fn::Join": [
-      "",
-      [
-       "integrations/",
-       {
-        "Ref": "ShaadiHttpApiGETapihealthShaadiApiIntegration031BB248"
-       }
-      ]
-     ]
-    }
-   },
-   "Metadata": {
-    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/POST--api--auth--otp--verify/Resource"
    }
   },
   "ShaadiHttpApiGETapirsvppublicShaadiApiIntegrationPermissionD087CE82": {

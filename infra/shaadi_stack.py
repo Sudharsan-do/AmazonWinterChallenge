@@ -36,6 +36,16 @@ class ShaadiSolverStack(cdk.Stack):
         frontend_url = (
             self.node.try_get_context("frontend_url") or "http://localhost:5173"
         )
+        extra_frontend_urls_raw = self.node.try_get_context("extra_frontend_urls") or ""
+        extra_frontend_urls = [
+            u.strip().rstrip("/")
+            for u in (
+                extra_frontend_urls_raw.split(",")
+                if isinstance(extra_frontend_urls_raw, str)
+                else extra_frontend_urls_raw
+            )
+            if u and u.strip()
+        ]
         ses_sender_email = (
             self.node.try_get_context("ses_sender_email") or "sudharraj2205@gmail.com"
         )
@@ -74,8 +84,10 @@ class ShaadiSolverStack(cdk.Stack):
         )
 
         frontend_origin = frontend_url.rstrip("/")
-        app_callback_urls = list(dict.fromkeys([f"{frontend_origin}/", "http://localhost:5173/"]))
-        cors_origins = list(dict.fromkeys([frontend_origin, "http://localhost:5173"]))
+        cors_origins = list(
+            dict.fromkeys([frontend_origin, *extra_frontend_urls, "http://localhost:5173"])
+        )
+        app_callback_urls = [f"{origin}/" for origin in cors_origins]
 
         app_client = user_pool.add_client(
             "SpaPublicClient",
@@ -149,7 +161,7 @@ class ShaadiSolverStack(cdk.Stack):
             "QR_SECRET_ARN": qr_secret.secret_arn,
             "INVITE_SQS_QUEUE_URL": invite_queue.queue_url,
             "SES_SENDER_EMAIL": ses_sender_email,
-            "PUBLIC_APP_URL": frontend_url,
+            "PUBLIC_APP_URL": frontend_origin,
             # Simple testing toggle: change EMAIL_TEST_MODE to "false" for production guests
             "EMAIL_TEST_MODE": "true",
             "TEST_RECIPIENT_EMAIL": "sudharraj2205@gmail.com",

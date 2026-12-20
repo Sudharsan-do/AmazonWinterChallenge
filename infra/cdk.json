@@ -1,3 +1,7 @@
 {
-  "app": "python3 app.py"
+  "app": "python3 app.py",
+  "context": {
+    "frontend_url": "https://shaadi-seating-solver-icer6o.amplify.app",
+    "extra_frontend_urls": "https://preview-rwbo--shaadi-seating-solver-icer6o.amplify.app"
+  }
 }
