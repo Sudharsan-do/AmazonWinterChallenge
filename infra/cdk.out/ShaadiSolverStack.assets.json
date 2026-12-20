@@ -1,0 +1,38 @@
+{
+  "version": "55.0.0",
+  "files": {
+    "af8e554c86ecc5c804d8358e35c4e600ded8f8fd577f38ca3b63b5cd3225dbba": {
+      "displayName": "ShaadiSolverStack Template",
+      "source": {
+        "path": "ShaadiSolverStack.template.json",
+        "packaging": "file"
+      },
+      "destinations": {
+        "426143721277-ap-south-1-21f93c7f": {
+          "bucketName": "cdk-hnb659fds-assets-426143721277-ap-south-1",
+          "objectKey": "af8e554c86ecc5c804d8358e35c4e600ded8f8fd577f38ca3b63b5cd3225dbba.json",
+          "region": "ap-south-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::426143721277:role/cdk-hnb659fds-file-publishing-role-426143721277-ap-south-1"
+        }
+      }
+    }
+  },
+  "dockerImages": {
+    "b0c570acf4500dfd5f191fdedffc18b7ccff93b8001cfa5c146b16edfd6b6b5f": {
+      "displayName": "ShaadiApiLambda/AssetImage",
+      "source": {
+        "directory": "asset.b0c570acf4500dfd5f191fdedffc18b7ccff93b8001cfa5c146b16edfd6b6b5f",
+        "dockerFile": "Dockerfile.lambda",
+        "platform": "linux/arm64"
+      },
+      "destinations": {
+        "426143721277-ap-south-1-8f444cf0": {
+          "repositoryName": "cdk-hnb659fds-container-assets-426143721277-ap-south-1",
+          "imageTag": "b0c570acf4500dfd5f191fdedffc18b7ccff93b8001cfa5c146b16edfd6b6b5f",
+          "region": "ap-south-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::426143721277:role/cdk-hnb659fds-image-publishing-role-426143721277-ap-south-1"
+        }
+      }
+    }
+  }
+}

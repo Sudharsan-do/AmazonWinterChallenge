@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Subtle GPU-composited snowfall spanning the estate exterior */
+@keyframes snowfall-slow {
+  0% {
+    transform: translate3d(0px, -220px, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  88% {
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate3d(64px, 1650px, 0);
+    opacity: 0;
+  }
+}
+
+/* Subtle airflow stream lines entering from winter windows/doors */
+@keyframes airflow-drift {
+  0% {
+    stroke-dashoffset: 48;
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.65;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.15;
+  }
+}
+
+/* Gentle brass lamp & fairy bulb flicker */
+@keyframes diya-glow {
+  0%, 100% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.98;
+    transform: scale(1.08);
+  }
+}
+
+/* Rising chai steam wisps */
+@keyframes steam-rise {
+  0% {
+    transform: translateY(4px) scale(0.85);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-18px) scale(1.15);
+    opacity: 0;
+  }
+}
+
+/* Gentle organic laughing / chatting shoulder sway */
+@keyframes chat-bob {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  35% {
+    transform: translateY(-1.1px) rotate(2.1deg);
+  }
+  70% {
+    transform: translateY(-0.6px) rotate(-1.7deg);
+  }
+}
+
+/* Speech & laugh bubble cycle */
+@keyframes bubble-cycle {
+  0%, 10% {
+    opacity: 0;
+    transform: translateY(5px) scale(0.82);
+  }
+  18%, 48% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+  56%, 100% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.9);
+  }
+}
+
+.anim-snow {
+  animation: snowfall-slow var(--snow-dur, 12s) linear infinite;
+  animation-delay: var(--snow-delay, 0s);
+}
+
+.anim-airflow {
+  stroke-dasharray: 8 10;
+  animation: airflow-drift 3.4s linear infinite;
+}
+
+.anim-diya {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: diya-glow 3.1s ease-in-out infinite;
+}
+
+.anim-steam {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: steam-rise 3.6s ease-out infinite;
+  animation-delay: var(--steam-delay, 0s);
+}
+
+.anim-chat-bob {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: chat-bob var(--bob-dur, 2.2s) ease-in-out infinite;
+  animation-delay: var(--bob-delay, 0s);
+}
+
+.anim-bubble {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: bubble-cycle var(--bub-dur, 9s) ease-in-out infinite;
+  animation-delay: var(--bub-delay, 0s);
+}
+
+.reduced-motion .anim-snow,
+.reduced-motion .anim-airflow,
+.reduced-motion .anim-diya,
+.reduced-motion .anim-steam,
+.reduced-motion .anim-chat-bob,
+.reduced-motion .anim-bubble {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-snow,
+  .anim-airflow,
+  .anim-diya,
+  .anim-steam,
+  .anim-chat-bob,
+  .anim-bubble {
+    animation: none !important;
+  }
+}

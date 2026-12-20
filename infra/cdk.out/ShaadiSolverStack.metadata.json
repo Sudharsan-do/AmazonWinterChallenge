@@ -1,0 +1,551 @@
+{
+  "/ShaadiSolverStack": [
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    },
+    {
+      "type": "aws:cdk:templateFile",
+      "data": "ShaadiSolverStack.template.json"
+    }
+  ],
+  "/ShaadiSolverStack/HttpApiUrl": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "HttpApiUrl"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/CognitoUserPoolId": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CognitoUserPoolId"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/CognitoAppClientId": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CognitoAppClientId"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/CognitoDomain": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CognitoDomain"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/DynamoTableName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DynamoTableName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/BootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/CheckBootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CheckBootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/OrganizerUserPool/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OrganizerUserPool5795A39C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiStateTable/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiStateTable7E4AA2D8"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/QrSigningSecret/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "QrSigningSecret9E10ADE5"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/InviteDeadLetterQueue/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InviteDeadLetterQueue6C87C437"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/InviteQueue/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InviteQueue75F8E6A8"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiApiLambda/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiApiLambda8BBB42FF"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiMailerLambda/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiMailerLambda9F566CF5"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApi23F694BA"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/CDKMetadata/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CDKMetadata"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, jsii runtime...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/OrganizerUserPool/OrganizerPoolDomain/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OrganizerUserPoolOrganizerPoolDomain01D0FCD5"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/OrganizerUserPool/SpaPublicClient/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OrganizerUserPoolSpaPublicClientE85FDAF5"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiApiLambda/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiApiLambdaServiceRole303C0F64"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, jsii runtime...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiMailerLambda/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiMailerLambdaServiceRoleD8804348"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, jsii runtime...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiMailerLambda/SqsEventSource:ShaadiSolverStackInviteQueue4AD1B626/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiMailerLambdaSqsEventSourceShaadiSolverStackInviteQueue4AD1B62656845942"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, jsii runtime...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/DefaultStage/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiDefaultStage40A522CA"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, jsii runtime, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/GET--api--health/ShaadiApiIntegration-Permission": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiGETapihealthShaadiApiIntegrationPermissionB77D0B2A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../var/folders/47/gy2cnjyd0lx4762yxh6zzvzh0000gn/T/jsii-kernel-LCxGEf/node_modules/aws-cdk-lib/aws-apigatewayv2/lib/http/api.js:1:96 in aws-cdk-lib...",
+        "Array.map (:)",
+        "...aws-cdk-lib, jsii runtime..."
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/GET--api--health/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiGETapihealth30876A2B"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../var/folders/47/gy2cnjyd0lx4762yxh6zzvzh0000gn/T/jsii-kernel-LCxGEf/node_modules/aws-cdk-lib/aws-apigatewayv2/lib/http/api.js:1:96 in aws-cdk-lib...",
+        "Array.map (:)",
+        "...aws-cdk-lib, jsii runtime..."
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/GET--api--auth--config/ShaadiApiIntegration-Permission": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiGETapiauthconfigShaadiApiIntegrationPermission3F7CA065"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../var/folders/47/gy2cnjyd0lx4762yxh6zzvzh0000gn/T/jsii-kernel-LCxGEf/node_modules/aws-cdk-lib/aws-apigatewayv2/lib/http/api.js:1:96 in aws-cdk-lib...",
+        "Array.map (:)",
+        "...aws-cdk-lib, jsii runtime..."
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/GET--api--auth--config/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiGETapiauthconfig419609B6"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../var/folders/47/gy2cnjyd0lx4762yxh6zzvzh0000gn/T/jsii-kernel-LCxGEf/node_modules/aws-cdk-lib/aws-apigatewayv2/lib/http/api.js:1:96 in aws-cdk-lib...",
+        "Array.map (:)",
+        "...aws-cdk-lib, jsii runtime..."
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/POST--api--auth--otp--request/ShaadiApiIntegration-Permission": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiPOSTapiauthotprequestShaadiApiIntegrationPermissionEA935E24"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../var/folders/47/gy2cnjyd0lx4762yxh6zzvzh0000gn/T/jsii-kernel-LCxGEf/node_modules/aws-cdk-lib/aws-apigatewayv2/lib/http/api.js:1:96 in aws-cdk-lib...",
+        "Array.map (:)",
+        "...aws-cdk-lib, jsii runtime..."
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/POST--api--auth--otp--request/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiPOSTapiauthotprequest8AC9489E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../var/folders/47/gy2cnjyd0lx4762yxh6zzvzh0000gn/T/jsii-kernel-LCxGEf/node_modules/aws-cdk-lib/aws-apigatewayv2/lib/http/api.js:1:96 in aws-cdk-lib...",
+        "Array.map (:)",
+        "...aws-cdk-lib, jsii runtime..."
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/POST--api--auth--otp--verify/ShaadiApiIntegration-Permission": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiPOSTapiauthotpverifyShaadiApiIntegrationPermission96C1F4D2"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../var/folders/47/gy2cnjyd0lx4762yxh6zzvzh0000gn/T/jsii-kernel-LCxGEf/node_modules/aws-cdk-lib/aws-apigatewayv2/lib/http/api.js:1:96 in aws-cdk-lib...",
+        "Array.map (:)",
+        "...aws-cdk-lib, jsii runtime..."
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/POST--api--auth--otp--verify/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiPOSTapiauthotpverify558C17E9"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../var/folders/47/gy2cnjyd0lx4762yxh6zzvzh0000gn/T/jsii-kernel-LCxGEf/node_modules/aws-cdk-lib/aws-apigatewayv2/lib/http/api.js:1:96 in aws-cdk-lib...",
+        "Array.map (:)",
+        "...aws-cdk-lib, jsii runtime..."
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/GET--api--rsvp--public/ShaadiApiIntegration-Permission": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiGETapirsvppublicShaadiApiIntegrationPermissionD087CE82"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../var/folders/47/gy2cnjyd0lx4762yxh6zzvzh0000gn/T/jsii-kernel-LCxGEf/node_modules/aws-cdk-lib/aws-apigatewayv2/lib/http/api.js:1:96 in aws-cdk-lib...",
+        "Array.map (:)",
+        "...aws-cdk-lib, jsii runtime..."
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/GET--api--rsvp--public/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiGETapirsvppublic846E6AA5"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../var/folders/47/gy2cnjyd0lx4762yxh6zzvzh0000gn/T/jsii-kernel-LCxGEf/node_modules/aws-cdk-lib/aws-apigatewayv2/lib/http/api.js:1:96 in aws-cdk-lib...",
+        "Array.map (:)",
+        "...aws-cdk-lib, jsii runtime..."
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/POST--api--rsvp--public--respond/ShaadiApiIntegration-Permission": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiPOSTapirsvppublicrespondShaadiApiIntegrationPermissionB52C8627"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../var/folders/47/gy2cnjyd0lx4762yxh6zzvzh0000gn/T/jsii-kernel-LCxGEf/node_modules/aws-cdk-lib/aws-apigatewayv2/lib/http/api.js:1:96 in aws-cdk-lib...",
+        "Array.map (:)",
+        "...aws-cdk-lib, jsii runtime..."
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/POST--api--rsvp--public--respond/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiPOSTapirsvppublicrespond16A1135A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../var/folders/47/gy2cnjyd0lx4762yxh6zzvzh0000gn/T/jsii-kernel-LCxGEf/node_modules/aws-cdk-lib/aws-apigatewayv2/lib/http/api.js:1:96 in aws-cdk-lib...",
+        "Array.map (:)",
+        "...aws-cdk-lib, jsii runtime..."
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/ANY--{proxy+}/ShaadiApiIntegration-Permission": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiANYproxyShaadiApiIntegrationPermission247C9F87"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../var/folders/47/gy2cnjyd0lx4762yxh6zzvzh0000gn/T/jsii-kernel-LCxGEf/node_modules/aws-cdk-lib/aws-apigatewayv2/lib/http/api.js:1:96 in aws-cdk-lib...",
+        "Array.map (:)",
+        "...aws-cdk-lib, jsii runtime..."
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/ANY--{proxy+}/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiANYproxy38F23C99"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../var/folders/47/gy2cnjyd0lx4762yxh6zzvzh0000gn/T/jsii-kernel-LCxGEf/node_modules/aws-cdk-lib/aws-apigatewayv2/lib/http/api.js:1:96 in aws-cdk-lib...",
+        "Array.map (:)",
+        "...aws-cdk-lib, jsii runtime..."
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/CognitoJwtAuthorizer/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiCognitoJwtAuthorizerCA9D6070"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../var/folders/47/gy2cnjyd0lx4762yxh6zzvzh0000gn/T/jsii-kernel-LCxGEf/node_modules/aws-cdk-lib/aws-apigatewayv2/lib/http/api.js:1:96 in aws-cdk-lib...",
+        "Array.map (:)",
+        "...aws-cdk-lib, jsii runtime..."
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiApiLambda/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiApiLambdaServiceRoleDefaultPolicy567828BB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiMailerLambda/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiMailerLambdaServiceRoleDefaultPolicyE90F2370"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/ShaadiSolverStack/ShaadiHttpApi/GET--api--health/ShaadiApiIntegration/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ShaadiHttpApiGETapihealthShaadiApiIntegration031BB248"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../var/folders/47/gy2cnjyd0lx4762yxh6zzvzh0000gn/T/jsii-kernel-LCxGEf/node_modules/aws-cdk-lib/aws-apigatewayv2/lib/http/api.js:1:96 in aws-cdk-lib...",
+        "Array.map (:)",
+        "...aws-cdk-lib, jsii runtime..."
+      ]
+    }
+  ]
+}

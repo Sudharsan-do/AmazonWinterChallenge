@@ -1,0 +1,1182 @@
+{
+ "Resources": {
+  "OrganizerUserPool5795A39C": {
+   "Type": "AWS::Cognito::UserPool",
+   "Properties": {
+    "AccountRecoverySetting": {
+     "RecoveryMechanisms": [
+      {
+       "Name": "verified_phone_number",
+       "Priority": 1
+      },
+      {
+       "Name": "verified_email",
+       "Priority": 2
+      }
+     ]
+    },
+    "AdminCreateUserConfig": {
+     "AllowAdminCreateUserOnly": false
+    },
+    "AutoVerifiedAttributes": [
+     "email"
+    ],
+    "EmailVerificationMessage": "The verification code to your new account is {####}",
+    "EmailVerificationSubject": "Verify your new account",
+    "EnabledMfas": [
+     "SOFTWARE_TOKEN_MFA"
+    ],
+    "MfaConfiguration": "OPTIONAL",
+    "Policies": {
+     "PasswordPolicy": {
+      "MinimumLength": 10,
+      "RequireLowercase": true,
+      "RequireNumbers": true,
+      "RequireSymbols": false,
+      "RequireUppercase": true
+     }
+    },
+    "SmsVerificationMessage": "The verification code to your new account is {####}",
+    "UserPoolName": "shaadi-organizers",
+    "UsernameAttributes": [
+     "email"
+    ],
+    "VerificationMessageTemplate": {
+     "DefaultEmailOption": "CONFIRM_WITH_CODE",
+     "EmailMessage": "The verification code to your new account is {####}",
+     "EmailSubject": "Verify your new account",
+     "SmsMessage": "The verification code to your new account is {####}"
+    }
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/OrganizerUserPool/Resource"
+   }
+  },
+  "OrganizerUserPoolOrganizerPoolDomain01D0FCD5": {
+   "Type": "AWS::Cognito::UserPoolDomain",
+   "Properties": {
+    "Domain": "shaadi-solver-426143721277",
+    "UserPoolId": {
+     "Ref": "OrganizerUserPool5795A39C"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/OrganizerUserPool/OrganizerPoolDomain/Resource"
+   }
+  },
+  "OrganizerUserPoolSpaPublicClientE85FDAF5": {
+   "Type": "AWS::Cognito::UserPoolClient",
+   "Properties": {
+    "AccessTokenValidity": 60,
+    "AllowedOAuthFlows": [
+     "code"
+    ],
+    "AllowedOAuthFlowsUserPoolClient": true,
+    "AllowedOAuthScopes": [
+     "openid",
+     "email",
+     "profile"
+    ],
+    "CallbackURLs": [
+     "http://localhost:5173/",
+     "http://localhost:5173/"
+    ],
+    "ClientName": "shaadi-spa-pkce",
+    "EnableTokenRevocation": true,
+    "GenerateSecret": false,
+    "IdTokenValidity": 60,
+    "LogoutURLs": [
+     "http://localhost:5173/",
+     "http://localhost:5173/"
+    ],
+    "PreventUserExistenceErrors": "ENABLED",
+    "RefreshTokenValidity": 10080,
+    "SupportedIdentityProviders": [
+     "COGNITO"
+    ],
+    "TokenValidityUnits": {
+     "AccessToken": "minutes",
+     "IdToken": "minutes",
+     "RefreshToken": "minutes"
+    },
+    "UserPoolId": {
+     "Ref": "OrganizerUserPool5795A39C"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/OrganizerUserPool/SpaPublicClient/Resource"
+   }
+  },
+  "ShaadiStateTable7E4AA2D8": {
+   "Type": "AWS::DynamoDB::Table",
+   "Properties": {
+    "AttributeDefinitions": [
+     {
+      "AttributeName": "PK",
+      "AttributeType": "S"
+     },
+     {
+      "AttributeName": "SK",
+      "AttributeType": "S"
+     }
+    ],
+    "BillingMode": "PAY_PER_REQUEST",
+    "KeySchema": [
+     {
+      "AttributeName": "PK",
+      "KeyType": "HASH"
+     },
+     {
+      "AttributeName": "SK",
+      "KeyType": "RANGE"
+     }
+    ],
+    "PointInTimeRecoverySpecification": {
+     "PointInTimeRecoveryEnabled": true
+    }
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiStateTable/Resource"
+   }
+  },
+  "QrSigningSecret9E10ADE5": {
+   "Type": "AWS::SecretsManager::Secret",
+   "Properties": {
+    "Description": "HMAC-SHA256 key for authorization-only Shaadi QR passes",
+    "GenerateSecretString": {
+     "ExcludePunctuation": true,
+     "PasswordLength": 48
+    }
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/QrSigningSecret/Resource"
+   }
+  },
+  "InviteDeadLetterQueue6C87C437": {
+   "Type": "AWS::SQS::Queue",
+   "Properties": {
+    "MessageRetentionPeriod": 1209600,
+    "SqsManagedSseEnabled": true
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/InviteDeadLetterQueue/Resource"
+   }
+  },
+  "InviteQueue75F8E6A8": {
+   "Type": "AWS::SQS::Queue",
+   "Properties": {
+    "RedrivePolicy": {
+     "deadLetterTargetArn": {
+      "Fn::GetAtt": [
+       "InviteDeadLetterQueue6C87C437",
+       "Arn"
+      ]
+     },
+     "maxReceiveCount": 3
+    },
+    "SqsManagedSseEnabled": true,
+    "VisibilityTimeout": 60
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/InviteQueue/Resource"
+   }
+  },
+  "ShaadiApiLambdaServiceRole303C0F64": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiApiLambda/ServiceRole/Resource"
+   }
+  },
+  "ShaadiApiLambdaServiceRoleDefaultPolicy567828BB": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "dynamodb:BatchGetItem",
+        "dynamodb:Query",
+        "dynamodb:GetItem",
+        "dynamodb:Scan",
+        "dynamodb:ConditionCheckItem",
+        "dynamodb:BatchWriteItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:DescribeTable"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "ShaadiStateTable7E4AA2D8",
+          "Arn"
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "dynamodb:GetRecords",
+        "dynamodb:GetShardIterator"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "ShaadiStateTable7E4AA2D8",
+          "Arn"
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:DescribeSecret"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "QrSigningSecret9E10ADE5"
+       }
+      },
+      {
+       "Action": [
+        "sqs:SendMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:GetQueueUrl"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "InviteQueue75F8E6A8",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:InvokeModelWithResponseStream"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        "arn:aws:bedrock:ap-south-1::foundation-model/*",
+        "arn:aws:bedrock:ap-south-2::foundation-model/*",
+        "arn:aws:bedrock:ap-south-1:426143721277:inference-profile/*"
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "ShaadiApiLambdaServiceRoleDefaultPolicy567828BB",
+    "Roles": [
+     {
+      "Ref": "ShaadiApiLambdaServiceRole303C0F64"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiApiLambda/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "ShaadiApiLambda8BBB42FF": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Architectures": [
+     "arm64"
+    ],
+    "Code": {
+     "ImageUri": {
+      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:b0c570acf4500dfd5f191fdedffc18b7ccff93b8001cfa5c146b16edfd6b6b5f"
+     }
+    },
+    "Environment": {
+     "Variables": {
+      "SHAADI_DDB_TABLE": {
+       "Ref": "ShaadiStateTable7E4AA2D8"
+      },
+      "COGNITO_USER_POOL_ID": {
+       "Ref": "OrganizerUserPool5795A39C"
+      },
+      "COGNITO_APP_CLIENT_ID": {
+       "Ref": "OrganizerUserPoolSpaPublicClientE85FDAF5"
+      },
+      "COGNITO_REGION": "ap-south-1",
+      "COGNITO_DOMAIN": {
+       "Fn::Join": [
+        "",
+        [
+         {
+          "Ref": "OrganizerUserPoolOrganizerPoolDomain01D0FCD5"
+         },
+         ".auth.ap-south-1.amazoncognito.com"
+        ]
+       ]
+      },
+      "QR_SECRET_ARN": {
+       "Ref": "QrSigningSecret9E10ADE5"
+      },
+      "INVITE_SQS_QUEUE_URL": {
+       "Ref": "InviteQueue75F8E6A8"
+      },
+      "SES_SENDER_EMAIL": "sudharraj2205@gmail.com",
+      "PUBLIC_APP_URL": "http://localhost:5173",
+      "EMAIL_TEST_MODE": "true",
+      "TEST_RECIPIENT_EMAIL": "sudharraj2205@gmail.com",
+      "USE_BEDROCK_AGENT": "true",
+      "BEDROCK_REGION": "ap-south-1",
+      "BEDROCK_MODEL_ID": "in.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "BEDROCK_MAX_TOKENS": "2048"
+     }
+    },
+    "MemorySize": 2048,
+    "PackageType": "Image",
+    "Role": {
+     "Fn::GetAtt": [
+      "ShaadiApiLambdaServiceRole303C0F64",
+      "Arn"
+     ]
+    },
+    "Timeout": 29
+   },
+   "DependsOn": [
+    "ShaadiApiLambdaServiceRoleDefaultPolicy567828BB",
+    "ShaadiApiLambdaServiceRole303C0F64"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiApiLambda/Resource",
+    "aws:asset:path": "asset.b0c570acf4500dfd5f191fdedffc18b7ccff93b8001cfa5c146b16edfd6b6b5f",
+    "aws:asset:dockerfile-path": "Dockerfile.lambda",
+    "aws:asset:property": "Code.ImageUri"
+   }
+  },
+  "ShaadiMailerLambdaServiceRoleD8804348": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiMailerLambda/ServiceRole/Resource"
+   }
+  },
+  "ShaadiMailerLambdaServiceRoleDefaultPolicyE90F2370": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "dynamodb:BatchGetItem",
+        "dynamodb:Query",
+        "dynamodb:GetItem",
+        "dynamodb:Scan",
+        "dynamodb:ConditionCheckItem",
+        "dynamodb:BatchWriteItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:DescribeTable"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "ShaadiStateTable7E4AA2D8",
+          "Arn"
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "dynamodb:GetRecords",
+        "dynamodb:GetShardIterator"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "ShaadiStateTable7E4AA2D8",
+          "Arn"
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:DescribeSecret"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "QrSigningSecret9E10ADE5"
+       }
+      },
+      {
+       "Action": [
+        "sqs:ReceiveMessage",
+        "sqs:ChangeMessageVisibility",
+        "sqs:GetQueueUrl",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "InviteQueue75F8E6A8",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": [
+        "ses:SendEmail",
+        "ses:SendRawEmail"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "ShaadiMailerLambdaServiceRoleDefaultPolicyE90F2370",
+    "Roles": [
+     {
+      "Ref": "ShaadiMailerLambdaServiceRoleD8804348"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiMailerLambda/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "ShaadiMailerLambda9F566CF5": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Architectures": [
+     "arm64"
+    ],
+    "Code": {
+     "ImageUri": {
+      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:b0c570acf4500dfd5f191fdedffc18b7ccff93b8001cfa5c146b16edfd6b6b5f"
+     }
+    },
+    "Environment": {
+     "Variables": {
+      "SHAADI_DDB_TABLE": {
+       "Ref": "ShaadiStateTable7E4AA2D8"
+      },
+      "COGNITO_USER_POOL_ID": {
+       "Ref": "OrganizerUserPool5795A39C"
+      },
+      "COGNITO_APP_CLIENT_ID": {
+       "Ref": "OrganizerUserPoolSpaPublicClientE85FDAF5"
+      },
+      "COGNITO_REGION": "ap-south-1",
+      "COGNITO_DOMAIN": {
+       "Fn::Join": [
+        "",
+        [
+         {
+          "Ref": "OrganizerUserPoolOrganizerPoolDomain01D0FCD5"
+         },
+         ".auth.ap-south-1.amazoncognito.com"
+        ]
+       ]
+      },
+      "QR_SECRET_ARN": {
+       "Ref": "QrSigningSecret9E10ADE5"
+      },
+      "INVITE_SQS_QUEUE_URL": {
+       "Ref": "InviteQueue75F8E6A8"
+      },
+      "SES_SENDER_EMAIL": "sudharraj2205@gmail.com",
+      "PUBLIC_APP_URL": "http://localhost:5173",
+      "EMAIL_TEST_MODE": "true",
+      "TEST_RECIPIENT_EMAIL": "sudharraj2205@gmail.com",
+      "USE_BEDROCK_AGENT": "true",
+      "BEDROCK_REGION": "ap-south-1",
+      "BEDROCK_MODEL_ID": "in.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "BEDROCK_MAX_TOKENS": "2048"
+     }
+    },
+    "ImageConfig": {
+     "Command": [
+      "app.lambda_handlers.sqs_mailer_handler"
+     ]
+    },
+    "MemorySize": 512,
+    "PackageType": "Image",
+    "Role": {
+     "Fn::GetAtt": [
+      "ShaadiMailerLambdaServiceRoleD8804348",
+      "Arn"
+     ]
+    },
+    "Timeout": 30
+   },
+   "DependsOn": [
+    "ShaadiMailerLambdaServiceRoleDefaultPolicyE90F2370",
+    "ShaadiMailerLambdaServiceRoleD8804348"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiMailerLambda/Resource",
+    "aws:asset:path": "asset.b0c570acf4500dfd5f191fdedffc18b7ccff93b8001cfa5c146b16edfd6b6b5f",
+    "aws:asset:dockerfile-path": "Dockerfile.lambda",
+    "aws:asset:property": "Code.ImageUri"
+   }
+  },
+  "ShaadiMailerLambdaSqsEventSourceShaadiSolverStackInviteQueue4AD1B62656845942": {
+   "Type": "AWS::Lambda::EventSourceMapping",
+   "Properties": {
+    "BatchSize": 5,
+    "EventSourceArn": {
+     "Fn::GetAtt": [
+      "InviteQueue75F8E6A8",
+      "Arn"
+     ]
+    },
+    "FunctionName": {
+     "Ref": "ShaadiMailerLambda9F566CF5"
+    },
+    "ScalingConfig": {
+     "MaximumConcurrency": 5
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiMailerLambda/SqsEventSource:ShaadiSolverStackInviteQueue4AD1B626/Resource"
+   }
+  },
+  "ShaadiHttpApi23F694BA": {
+   "Type": "AWS::ApiGatewayV2::Api",
+   "Properties": {
+    "CorsConfiguration": {
+     "AllowHeaders": [
+      "Authorization",
+      "Content-Type",
+      "X-Local-User",
+      "X-Guest-Auth-Token"
+     ],
+     "AllowMethods": [
+      "*"
+     ],
+     "AllowOrigins": [
+      "http://localhost:5173",
+      "http://localhost:5173"
+     ]
+    },
+    "Name": "ShaadiHttpApi",
+    "ProtocolType": "HTTP"
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/Resource"
+   }
+  },
+  "ShaadiHttpApiDefaultStage40A522CA": {
+   "Type": "AWS::ApiGatewayV2::Stage",
+   "Properties": {
+    "ApiId": {
+     "Ref": "ShaadiHttpApi23F694BA"
+    },
+    "AutoDeploy": true,
+    "StageName": "$default"
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/DefaultStage/Resource"
+   }
+  },
+  "ShaadiHttpApiGETapihealthShaadiApiIntegration031BB248": {
+   "Type": "AWS::ApiGatewayV2::Integration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "ShaadiHttpApi23F694BA"
+    },
+    "IntegrationType": "AWS_PROXY",
+    "IntegrationUri": {
+     "Fn::GetAtt": [
+      "ShaadiApiLambda8BBB42FF",
+      "Arn"
+     ]
+    },
+    "PayloadFormatVersion": "2.0"
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/GET--api--health/ShaadiApiIntegration/Resource"
+   }
+  },
+  "ShaadiHttpApiGETapihealthShaadiApiIntegrationPermissionB77D0B2A": {
+   "Type": "AWS::Lambda::Permission",
+   "Properties": {
+    "Action": "lambda:InvokeFunction",
+    "FunctionName": {
+     "Fn::GetAtt": [
+      "ShaadiApiLambda8BBB42FF",
+      "Arn"
+     ]
+    },
+    "Principal": "apigateway.amazonaws.com",
+    "SourceArn": {
+     "Fn::Join": [
+      "",
+      [
+       "arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":execute-api:ap-south-1:426143721277:",
+       {
+        "Ref": "ShaadiHttpApi23F694BA"
+       },
+       "/*/*/api/health"
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/GET--api--health/ShaadiApiIntegration-Permission"
+   }
+  },
+  "ShaadiHttpApiGETapihealth30876A2B": {
+   "Type": "AWS::ApiGatewayV2::Route",
+   "Properties": {
+    "ApiId": {
+     "Ref": "ShaadiHttpApi23F694BA"
+    },
+    "AuthorizationType": "NONE",
+    "RouteKey": "GET /api/health",
+    "Target": {
+     "Fn::Join": [
+      "",
+      [
+       "integrations/",
+       {
+        "Ref": "ShaadiHttpApiGETapihealthShaadiApiIntegration031BB248"
+       }
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/GET--api--health/Resource"
+   }
+  },
+  "ShaadiHttpApiGETapiauthconfigShaadiApiIntegrationPermission3F7CA065": {
+   "Type": "AWS::Lambda::Permission",
+   "Properties": {
+    "Action": "lambda:InvokeFunction",
+    "FunctionName": {
+     "Fn::GetAtt": [
+      "ShaadiApiLambda8BBB42FF",
+      "Arn"
+     ]
+    },
+    "Principal": "apigateway.amazonaws.com",
+    "SourceArn": {
+     "Fn::Join": [
+      "",
+      [
+       "arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":execute-api:ap-south-1:426143721277:",
+       {
+        "Ref": "ShaadiHttpApi23F694BA"
+       },
+       "/*/*/api/auth/config"
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/GET--api--auth--config/ShaadiApiIntegration-Permission"
+   }
+  },
+  "ShaadiHttpApiGETapiauthconfig419609B6": {
+   "Type": "AWS::ApiGatewayV2::Route",
+   "Properties": {
+    "ApiId": {
+     "Ref": "ShaadiHttpApi23F694BA"
+    },
+    "AuthorizationType": "NONE",
+    "RouteKey": "GET /api/auth/config",
+    "Target": {
+     "Fn::Join": [
+      "",
+      [
+       "integrations/",
+       {
+        "Ref": "ShaadiHttpApiGETapihealthShaadiApiIntegration031BB248"
+       }
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/GET--api--auth--config/Resource"
+   }
+  },
+  "ShaadiHttpApiPOSTapiauthotprequestShaadiApiIntegrationPermissionEA935E24": {
+   "Type": "AWS::Lambda::Permission",
+   "Properties": {
+    "Action": "lambda:InvokeFunction",
+    "FunctionName": {
+     "Fn::GetAtt": [
+      "ShaadiApiLambda8BBB42FF",
+      "Arn"
+     ]
+    },
+    "Principal": "apigateway.amazonaws.com",
+    "SourceArn": {
+     "Fn::Join": [
+      "",
+      [
+       "arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":execute-api:ap-south-1:426143721277:",
+       {
+        "Ref": "ShaadiHttpApi23F694BA"
+       },
+       "/*/*/api/auth/otp/request"
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/POST--api--auth--otp--request/ShaadiApiIntegration-Permission"
+   }
+  },
+  "ShaadiHttpApiPOSTapiauthotprequest8AC9489E": {
+   "Type": "AWS::ApiGatewayV2::Route",
+   "Properties": {
+    "ApiId": {
+     "Ref": "ShaadiHttpApi23F694BA"
+    },
+    "AuthorizationType": "NONE",
+    "RouteKey": "POST /api/auth/otp/request",
+    "Target": {
+     "Fn::Join": [
+      "",
+      [
+       "integrations/",
+       {
+        "Ref": "ShaadiHttpApiGETapihealthShaadiApiIntegration031BB248"
+       }
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/POST--api--auth--otp--request/Resource"
+   }
+  },
+  "ShaadiHttpApiPOSTapiauthotpverifyShaadiApiIntegrationPermission96C1F4D2": {
+   "Type": "AWS::Lambda::Permission",
+   "Properties": {
+    "Action": "lambda:InvokeFunction",
+    "FunctionName": {
+     "Fn::GetAtt": [
+      "ShaadiApiLambda8BBB42FF",
+      "Arn"
+     ]
+    },
+    "Principal": "apigateway.amazonaws.com",
+    "SourceArn": {
+     "Fn::Join": [
+      "",
+      [
+       "arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":execute-api:ap-south-1:426143721277:",
+       {
+        "Ref": "ShaadiHttpApi23F694BA"
+       },
+       "/*/*/api/auth/otp/verify"
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/POST--api--auth--otp--verify/ShaadiApiIntegration-Permission"
+   }
+  },
+  "ShaadiHttpApiPOSTapiauthotpverify558C17E9": {
+   "Type": "AWS::ApiGatewayV2::Route",
+   "Properties": {
+    "ApiId": {
+     "Ref": "ShaadiHttpApi23F694BA"
+    },
+    "AuthorizationType": "NONE",
+    "RouteKey": "POST /api/auth/otp/verify",
+    "Target": {
+     "Fn::Join": [
+      "",
+      [
+       "integrations/",
+       {
+        "Ref": "ShaadiHttpApiGETapihealthShaadiApiIntegration031BB248"
+       }
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/POST--api--auth--otp--verify/Resource"
+   }
+  },
+  "ShaadiHttpApiGETapirsvppublicShaadiApiIntegrationPermissionD087CE82": {
+   "Type": "AWS::Lambda::Permission",
+   "Properties": {
+    "Action": "lambda:InvokeFunction",
+    "FunctionName": {
+     "Fn::GetAtt": [
+      "ShaadiApiLambda8BBB42FF",
+      "Arn"
+     ]
+    },
+    "Principal": "apigateway.amazonaws.com",
+    "SourceArn": {
+     "Fn::Join": [
+      "",
+      [
+       "arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":execute-api:ap-south-1:426143721277:",
+       {
+        "Ref": "ShaadiHttpApi23F694BA"
+       },
+       "/*/*/api/rsvp/public"
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/GET--api--rsvp--public/ShaadiApiIntegration-Permission"
+   }
+  },
+  "ShaadiHttpApiGETapirsvppublic846E6AA5": {
+   "Type": "AWS::ApiGatewayV2::Route",
+   "Properties": {
+    "ApiId": {
+     "Ref": "ShaadiHttpApi23F694BA"
+    },
+    "AuthorizationType": "NONE",
+    "RouteKey": "GET /api/rsvp/public",
+    "Target": {
+     "Fn::Join": [
+      "",
+      [
+       "integrations/",
+       {
+        "Ref": "ShaadiHttpApiGETapihealthShaadiApiIntegration031BB248"
+       }
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/GET--api--rsvp--public/Resource"
+   }
+  },
+  "ShaadiHttpApiPOSTapirsvppublicrespondShaadiApiIntegrationPermissionB52C8627": {
+   "Type": "AWS::Lambda::Permission",
+   "Properties": {
+    "Action": "lambda:InvokeFunction",
+    "FunctionName": {
+     "Fn::GetAtt": [
+      "ShaadiApiLambda8BBB42FF",
+      "Arn"
+     ]
+    },
+    "Principal": "apigateway.amazonaws.com",
+    "SourceArn": {
+     "Fn::Join": [
+      "",
+      [
+       "arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":execute-api:ap-south-1:426143721277:",
+       {
+        "Ref": "ShaadiHttpApi23F694BA"
+       },
+       "/*/*/api/rsvp/public/respond"
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/POST--api--rsvp--public--respond/ShaadiApiIntegration-Permission"
+   }
+  },
+  "ShaadiHttpApiPOSTapirsvppublicrespond16A1135A": {
+   "Type": "AWS::ApiGatewayV2::Route",
+   "Properties": {
+    "ApiId": {
+     "Ref": "ShaadiHttpApi23F694BA"
+    },
+    "AuthorizationType": "NONE",
+    "RouteKey": "POST /api/rsvp/public/respond",
+    "Target": {
+     "Fn::Join": [
+      "",
+      [
+       "integrations/",
+       {
+        "Ref": "ShaadiHttpApiGETapihealthShaadiApiIntegration031BB248"
+       }
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/POST--api--rsvp--public--respond/Resource"
+   }
+  },
+  "ShaadiHttpApiANYproxyShaadiApiIntegrationPermission247C9F87": {
+   "Type": "AWS::Lambda::Permission",
+   "Properties": {
+    "Action": "lambda:InvokeFunction",
+    "FunctionName": {
+     "Fn::GetAtt": [
+      "ShaadiApiLambda8BBB42FF",
+      "Arn"
+     ]
+    },
+    "Principal": "apigateway.amazonaws.com",
+    "SourceArn": {
+     "Fn::Join": [
+      "",
+      [
+       "arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":execute-api:ap-south-1:426143721277:",
+       {
+        "Ref": "ShaadiHttpApi23F694BA"
+       },
+       "/*/*/{proxy+}"
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/ANY--{proxy+}/ShaadiApiIntegration-Permission"
+   }
+  },
+  "ShaadiHttpApiANYproxy38F23C99": {
+   "Type": "AWS::ApiGatewayV2::Route",
+   "Properties": {
+    "ApiId": {
+     "Ref": "ShaadiHttpApi23F694BA"
+    },
+    "AuthorizationType": "JWT",
+    "AuthorizerId": {
+     "Ref": "ShaadiHttpApiCognitoJwtAuthorizerCA9D6070"
+    },
+    "RouteKey": "ANY /{proxy+}",
+    "Target": {
+     "Fn::Join": [
+      "",
+      [
+       "integrations/",
+       {
+        "Ref": "ShaadiHttpApiGETapihealthShaadiApiIntegration031BB248"
+       }
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/ANY--{proxy+}/Resource"
+   }
+  },
+  "ShaadiHttpApiCognitoJwtAuthorizerCA9D6070": {
+   "Type": "AWS::ApiGatewayV2::Authorizer",
+   "Properties": {
+    "ApiId": {
+     "Ref": "ShaadiHttpApi23F694BA"
+    },
+    "AuthorizerType": "JWT",
+    "IdentitySource": [
+     "$request.header.Authorization"
+    ],
+    "JwtConfiguration": {
+     "Audience": [
+      {
+       "Ref": "OrganizerUserPoolSpaPublicClientE85FDAF5"
+      }
+     ],
+     "Issuer": {
+      "Fn::Join": [
+       "",
+       [
+        "https://cognito-idp.ap-south-1.amazonaws.com/",
+        {
+         "Ref": "OrganizerUserPool5795A39C"
+        }
+       ]
+      ]
+     }
+    },
+    "Name": "CognitoJwtAuthorizer"
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/CognitoJwtAuthorizer/Resource"
+   }
+  },
+  "CDKMetadata": {
+   "Type": "AWS::CDK::Metadata",
+   "Properties": {
+    "Analytics": "v2:deflate64:H4sIAAAAAAAA/21RTU/DMAz9LbtngQ0JxHFsIHZAlA7Ok5eaYtZ8kI9Npep/J0m3MSFOfn5+tp+TKZ/e3PLLEezdWFTbcUMb3q08iC2L1LoTulbkNe/eHNpC64bN39UJH8FCSyB1Xjowx3TeECp/LhiYnlWtAqmruPUVNg0mSQY9cygseidBQY02usp5EgwoKr4c714ChtyWQc8akJsKeLfQYot2KWPzQ1DCk84GT/h+F/evdLACn8AYUnUq/88WaCU5F9t6RiB5V+rBao6Fbki0WZdRz6K/NTgX3fMzG7PEpBov0WgXn9W2d+CQgaEaPO6h3U159+i9mRlK81JIafyQOu8bQKJKHfyAlspjbeF44J/0VzcL/kNb+kabR5+yvmclunwyyxbTksPhz8GbEF+6aKNaXVzxyYRfjz4d0dgG5UkiL4f4A74ZqvhJAgAA"
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/CDKMetadata/Default"
+   }
+  }
+ },
+ "Outputs": {
+  "HttpApiUrl": {
+   "Value": {
+    "Fn::GetAtt": [
+     "ShaadiHttpApi23F694BA",
+     "ApiEndpoint"
+    ]
+   }
+  },
+  "CognitoUserPoolId": {
+   "Value": {
+    "Ref": "OrganizerUserPool5795A39C"
+   }
+  },
+  "CognitoAppClientId": {
+   "Value": {
+    "Ref": "OrganizerUserPoolSpaPublicClientE85FDAF5"
+   }
+  },
+  "CognitoDomain": {
+   "Value": {
+    "Fn::Join": [
+     "",
+     [
+      {
+       "Ref": "OrganizerUserPoolOrganizerPoolDomain01D0FCD5"
+      },
+      ".auth.ap-south-1.amazoncognito.com"
+     ]
+    ]
+   }
+  },
+  "DynamoTableName": {
+   "Value": {
+    "Ref": "ShaadiStateTable7E4AA2D8"
+   }
+  }
+ },
+ "Parameters": {
+  "BootstrapVersion": {
+   "Type": "AWS::SSM::Parameter::Value<String>",
+   "Default": "/cdk-bootstrap/hnb659fds/version",
+   "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+  }
+ },
+ "Rules": {
+  "CheckBootstrapVersion": {
+   "Assertions": [
+    {
+     "Assert": {
+      "Fn::Not": [
+       {
+        "Fn::Contains": [
+         [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ],
+         {
+          "Ref": "BootstrapVersion"
+         }
+        ]
+       }
+      ]
+     },
+     "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+    }
+   ]
+  }
+ }
+}
