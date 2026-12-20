@@ -437,6 +437,12 @@ def evaluate_seating_plan(
     )
 
 
+MANUAL_MOVE_EXEMPT_CODES: frozenset[str] = frozenset({
+    "H4_SEPARATION",
+    "H7_DRAUGHT",
+})
+
+
 def validate_manual_move(
     guests: list[Guest],
     classified_tables: list[ClassifiedTable],
@@ -446,8 +452,11 @@ def validate_manual_move(
     swap_with_guest_id: Optional[str] = None,
 ) -> tuple[bool, list[ConstraintViolation], dict[str, str]]:
     """
-    Apply a manual guest move (or swap) unrestricted by hard seating constraints.
-    Returns (True, advisory_violations, proposed_assignments) whenever guest and table IDs exist.
+    Validate a manual guest move (or swap) against hard seating constraints:
+    enforces RSVP confirmation, valid guest/table, table capacity (WC = 2 seats), and
+    wheelchair accessible seats. H4_SEPARATION and H7_DRAUGHT are intentionally exempt
+    from blocking manual overrides (returned as advisory warnings instead).
+    Returns (allowed, violations, assignments).
     """
     guest_by_id = {g.guest_id: g for g in guests}
     table_by_id = {t.table_id: t for t in classified_tables}
@@ -483,6 +492,10 @@ def validate_manual_move(
 
     proposed = dict(current_assignments)
     old_table_id = proposed.get(guest_id)
+    affected_guests: set[str] = {guest_id}
+    affected_tables: set[str] = {target_table_id}
+    if old_table_id is not None:
+        affected_tables.add(old_table_id)
 
     if swap_with_guest_id:
         if swap_with_guest_id not in guest_by_id:
@@ -511,15 +524,59 @@ def validate_manual_move(
                 ],
                 current_assignments,
             )
+        swap_guest = guest_by_id[swap_with_guest_id]
+        swap_table_id = proposed.get(swap_with_guest_id)
+        if swap_table_id is None:
+            return (
+                False,
+                [
+                    ConstraintViolation(
+                        code="H2_UNSEATED",
+                        severity="hard",
+                        message=f"Cannot swap with '{swap_guest.name}' because they do not have a current table.",
+                        guest_ids=[swap_with_guest_id],
+                    )
+                ],
+                current_assignments,
+            )
+        affected_guests.add(swap_with_guest_id)
+        affected_tables.add(swap_table_id)
         proposed[guest_id] = target_table_id
         proposed[swap_with_guest_id] = old_table_id
     else:
         proposed[guest_id] = target_table_id
 
-    _, violations, _, _, _, _ = evaluate_seating_plan(
+    _, before_violations, _, _, _, _ = evaluate_seating_plan(
+        guests=guests,
+        classified_tables=classified_tables,
+        assignments=current_assignments,
+    )
+    before_keys = {
+        (v.code, tuple(sorted(v.guest_ids)), tuple(sorted(v.table_ids)))
+        for v in before_violations
+    }
+
+    _, after_violations, _, _, _, _ = evaluate_seating_plan(
         guests=guests,
         classified_tables=classified_tables,
         assignments=proposed,
     )
 
-    return True, violations, proposed
+    blocking: list[ConstraintViolation] = []
+    advisory: list[ConstraintViolation] = []
+    for v in after_violations:
+        v_key = (v.code, tuple(sorted(v.guest_ids)), tuple(sorted(v.table_ids)))
+        touches_move = bool(affected_guests.intersection(v.guest_ids)) or bool(
+            affected_tables.intersection(v.table_ids)
+        )
+        is_new = v_key not in before_keys
+        if is_new or touches_move:
+            if v.code in MANUAL_MOVE_EXEMPT_CODES:
+                advisory.append(v)
+            else:
+                blocking.append(v)
+
+    if blocking:
+        return False, blocking, current_assignments
+
+    return True, advisory, proposed

@@ -80,6 +80,7 @@
      "profile"
     ],
     "CallbackURLs": [
+     "https://preview-rwbo--shaadi-seating-solver-icer6o.amplify.app/",
      "http://localhost:5173/"
     ],
     "ClientName": "shaadi-spa-pkce",
@@ -87,6 +88,7 @@
     "GenerateSecret": false,
     "IdTokenValidity": 60,
     "LogoutURLs": [
+     "https://preview-rwbo--shaadi-seating-solver-icer6o.amplify.app/",
      "http://localhost:5173/"
     ],
     "PreventUserExistenceErrors": "ENABLED",
@@ -357,7 +359,7 @@
        "Ref": "InviteQueue75F8E6A8"
       },
       "SES_SENDER_EMAIL": "sudharraj2205@gmail.com",
-      "PUBLIC_APP_URL": "http://localhost:5173",
+      "PUBLIC_APP_URL": "https://preview-rwbo--shaadi-seating-solver-icer6o.amplify.app",
       "EMAIL_TEST_MODE": "true",
       "TEST_RECIPIENT_EMAIL": "sudharraj2205@gmail.com",
       "USE_BEDROCK_AGENT": "true",
@@ -553,7 +555,7 @@
        "Ref": "InviteQueue75F8E6A8"
       },
       "SES_SENDER_EMAIL": "sudharraj2205@gmail.com",
-      "PUBLIC_APP_URL": "http://localhost:5173",
+      "PUBLIC_APP_URL": "https://preview-rwbo--shaadi-seating-solver-icer6o.amplify.app",
       "EMAIL_TEST_MODE": "true",
       "TEST_RECIPIENT_EMAIL": "sudharraj2205@gmail.com",
       "USE_BEDROCK_AGENT": "true",
@@ -623,6 +625,7 @@
       "*"
      ],
      "AllowOrigins": [
+      "https://preview-rwbo--shaadi-seating-solver-icer6o.amplify.app",
       "http://localhost:5173"
      ]
     },
@@ -1001,7 +1004,7 @@
     "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/POST--api--rsvp--public--respond/Resource"
    }
   },
-  "ShaadiHttpApiANYproxyShaadiApiIntegrationPermission247C9F87": {
+  "ShaadiHttpApiGETproxyShaadiApiIntegrationPermission109F4B45": {
    "Type": "AWS::Lambda::Permission",
    "Properties": {
     "Action": "lambda:InvokeFunction",
@@ -1030,10 +1033,10 @@
     }
    },
    "Metadata": {
-    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/ANY--{proxy+}/ShaadiApiIntegration-Permission"
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/GET--{proxy+}/ShaadiApiIntegration-Permission"
    }
   },
-  "ShaadiHttpApiANYproxy38F23C99": {
+  "ShaadiHttpApiGETproxy80E9A676": {
    "Type": "AWS::ApiGatewayV2::Route",
    "Properties": {
     "ApiId": {
@@ -1043,7 +1046,7 @@
     "AuthorizerId": {
      "Ref": "ShaadiHttpApiCognitoJwtAuthorizerCA9D6070"
     },
-    "RouteKey": "ANY /{proxy+}",
+    "RouteKey": "GET /{proxy+}",
     "Target": {
      "Fn::Join": [
       "",
@@ -1057,7 +1060,7 @@
     }
    },
    "Metadata": {
-    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/ANY--{proxy+}/Resource"
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/GET--{proxy+}/Resource"
    }
   },
   "ShaadiHttpApiCognitoJwtAuthorizerCA9D6070": {
@@ -1092,6 +1095,242 @@
    },
    "Metadata": {
     "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/CognitoJwtAuthorizer/Resource"
+   }
+  },
+  "ShaadiHttpApiPOSTproxyShaadiApiIntegrationPermission10E952FF": {
+   "Type": "AWS::Lambda::Permission",
+   "Properties": {
+    "Action": "lambda:InvokeFunction",
+    "FunctionName": {
+     "Fn::GetAtt": [
+      "ShaadiApiLambda8BBB42FF",
+      "Arn"
+     ]
+    },
+    "Principal": "apigateway.amazonaws.com",
+    "SourceArn": {
+     "Fn::Join": [
+      "",
+      [
+       "arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":execute-api:ap-south-1:426143721277:",
+       {
+        "Ref": "ShaadiHttpApi23F694BA"
+       },
+       "/*/*/{proxy+}"
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/POST--{proxy+}/ShaadiApiIntegration-Permission"
+   }
+  },
+  "ShaadiHttpApiPOSTproxy98D2BF53": {
+   "Type": "AWS::ApiGatewayV2::Route",
+   "Properties": {
+    "ApiId": {
+     "Ref": "ShaadiHttpApi23F694BA"
+    },
+    "AuthorizationType": "JWT",
+    "AuthorizerId": {
+     "Ref": "ShaadiHttpApiCognitoJwtAuthorizerCA9D6070"
+    },
+    "RouteKey": "POST /{proxy+}",
+    "Target": {
+     "Fn::Join": [
+      "",
+      [
+       "integrations/",
+       {
+        "Ref": "ShaadiHttpApiGETapihealthShaadiApiIntegration031BB248"
+       }
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/POST--{proxy+}/Resource"
+   }
+  },
+  "ShaadiHttpApiPUTproxyShaadiApiIntegrationPermission840D1098": {
+   "Type": "AWS::Lambda::Permission",
+   "Properties": {
+    "Action": "lambda:InvokeFunction",
+    "FunctionName": {
+     "Fn::GetAtt": [
+      "ShaadiApiLambda8BBB42FF",
+      "Arn"
+     ]
+    },
+    "Principal": "apigateway.amazonaws.com",
+    "SourceArn": {
+     "Fn::Join": [
+      "",
+      [
+       "arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":execute-api:ap-south-1:426143721277:",
+       {
+        "Ref": "ShaadiHttpApi23F694BA"
+       },
+       "/*/*/{proxy+}"
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/PUT--{proxy+}/ShaadiApiIntegration-Permission"
+   }
+  },
+  "ShaadiHttpApiPUTproxyBFB37515": {
+   "Type": "AWS::ApiGatewayV2::Route",
+   "Properties": {
+    "ApiId": {
+     "Ref": "ShaadiHttpApi23F694BA"
+    },
+    "AuthorizationType": "JWT",
+    "AuthorizerId": {
+     "Ref": "ShaadiHttpApiCognitoJwtAuthorizerCA9D6070"
+    },
+    "RouteKey": "PUT /{proxy+}",
+    "Target": {
+     "Fn::Join": [
+      "",
+      [
+       "integrations/",
+       {
+        "Ref": "ShaadiHttpApiGETapihealthShaadiApiIntegration031BB248"
+       }
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/PUT--{proxy+}/Resource"
+   }
+  },
+  "ShaadiHttpApiPATCHproxyShaadiApiIntegrationPermissionF35EBB96": {
+   "Type": "AWS::Lambda::Permission",
+   "Properties": {
+    "Action": "lambda:InvokeFunction",
+    "FunctionName": {
+     "Fn::GetAtt": [
+      "ShaadiApiLambda8BBB42FF",
+      "Arn"
+     ]
+    },
+    "Principal": "apigateway.amazonaws.com",
+    "SourceArn": {
+     "Fn::Join": [
+      "",
+      [
+       "arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":execute-api:ap-south-1:426143721277:",
+       {
+        "Ref": "ShaadiHttpApi23F694BA"
+       },
+       "/*/*/{proxy+}"
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/PATCH--{proxy+}/ShaadiApiIntegration-Permission"
+   }
+  },
+  "ShaadiHttpApiPATCHproxy455B05EE": {
+   "Type": "AWS::ApiGatewayV2::Route",
+   "Properties": {
+    "ApiId": {
+     "Ref": "ShaadiHttpApi23F694BA"
+    },
+    "AuthorizationType": "JWT",
+    "AuthorizerId": {
+     "Ref": "ShaadiHttpApiCognitoJwtAuthorizerCA9D6070"
+    },
+    "RouteKey": "PATCH /{proxy+}",
+    "Target": {
+     "Fn::Join": [
+      "",
+      [
+       "integrations/",
+       {
+        "Ref": "ShaadiHttpApiGETapihealthShaadiApiIntegration031BB248"
+       }
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/PATCH--{proxy+}/Resource"
+   }
+  },
+  "ShaadiHttpApiDELETEproxyShaadiApiIntegrationPermission1C5B3F41": {
+   "Type": "AWS::Lambda::Permission",
+   "Properties": {
+    "Action": "lambda:InvokeFunction",
+    "FunctionName": {
+     "Fn::GetAtt": [
+      "ShaadiApiLambda8BBB42FF",
+      "Arn"
+     ]
+    },
+    "Principal": "apigateway.amazonaws.com",
+    "SourceArn": {
+     "Fn::Join": [
+      "",
+      [
+       "arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":execute-api:ap-south-1:426143721277:",
+       {
+        "Ref": "ShaadiHttpApi23F694BA"
+       },
+       "/*/*/{proxy+}"
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/DELETE--{proxy+}/ShaadiApiIntegration-Permission"
+   }
+  },
+  "ShaadiHttpApiDELETEproxy4EB61600": {
+   "Type": "AWS::ApiGatewayV2::Route",
+   "Properties": {
+    "ApiId": {
+     "Ref": "ShaadiHttpApi23F694BA"
+    },
+    "AuthorizationType": "JWT",
+    "AuthorizerId": {
+     "Ref": "ShaadiHttpApiCognitoJwtAuthorizerCA9D6070"
+    },
+    "RouteKey": "DELETE /{proxy+}",
+    "Target": {
+     "Fn::Join": [
+      "",
+      [
+       "integrations/",
+       {
+        "Ref": "ShaadiHttpApiGETapihealthShaadiApiIntegration031BB248"
+       }
+      ]
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ShaadiSolverStack/ShaadiHttpApi/DELETE--{proxy+}/Resource"
    }
   },
   "CDKMetadata": {

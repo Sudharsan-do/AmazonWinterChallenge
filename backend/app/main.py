@@ -4,24 +4,19 @@ import os
 import secrets
 import time
 from datetime import datetime, timezone
+import json
 from pathlib import Path
 from typing import Any, Literal, Optional
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from .auth import (
-    OTP_TTL_SECONDS,
     AuthUser,
-    generate_otp_for_email,
     get_auth_public_config,
     get_current_user,
-    hash_otp_code,
-    is_local_static_otp_mode,
-    issue_organizer_otp_jwt,
-    normalize_email,
-    verify_otp_hash,
 )
 from .constraints import evaluate_seating_plan, validate_manual_move
 from .csv_io import (
@@ -31,7 +26,7 @@ from .csv_io import (
 )
 from .demo_data import build_demo_state
 from .env_classifier import compute_venue_thermodynamics
-from .mailer import is_email_test_mode, send_invitations, send_organizer_otp_email
+from .mailer import is_email_test_mode, send_invitations
 from .models import (
     AgentChatRequest,
     AgentChatResponse,
@@ -48,10 +43,6 @@ from .models import (
     ManualMoveResult,
     Opening,
     OptimiseRequest,
-    OtpRequestPayload,
-    OtpRequestResponse,
-    OtpVerifyPayload,
-    OtpVerifyResponse,
     ProposalDiff,
     PublicRsvpInfoResponse,
     PublicRsvpRespondRequest,
@@ -78,7 +69,7 @@ from .qr_passes import (
     verify_qr_at_admin_scanner,
 )
 from .solver import solve_seating
-from .strands_agent import run_agent_turn
+from .strands_agent import run_agent_turn, stream_agent_turn
 from .token_registry import generate_guest_auth_token
 
 
@@ -227,68 +218,8 @@ def auth_config() -> dict[str, Any]:
     return {
         **get_auth_public_config(),
         "email_test_mode": is_email_test_mode(),
-        "otp_test_mode": is_local_static_otp_mode(),
         "test_recipient_filter": "@gmail.com only" if is_email_test_mode() else None,
     }
-
-
-@app.post("/api/auth/otp/request", response_model=OtpRequestResponse)
-def request_organizer_otp(req: OtpRequestPayload) -> OtpRequestResponse:
-    norm_email = normalize_email(req.email)
-    if "@" not in norm_email or "." not in norm_email.split("@", 1)[-1]:
-        raise HTTPException(status_code=400, detail="Enter a valid email address.")
-
-    code, is_static = generate_otp_for_email()
-    salt = secrets.token_hex(16)
-    code_hash = hash_otp_code(code, salt)
-    expires_at_ts = int(time.time()) + OTP_TTL_SECONDS
-    store.save_login_otp(norm_email, code_hash, salt, expires_at_ts)
-
-    transport = send_organizer_otp_email(norm_email, code)
-    hint = (
-        f"Local testing mode: enter static OTP {code}"
-        if is_static or transport == "local_test"
-        else None
-    )
-    return OtpRequestResponse(
-        sent=True,
-        email=norm_email,
-        delivery_transport=transport,
-        expires_in_seconds=OTP_TTL_SECONDS,
-        test_mode_hint=hint,
-    )
-
-
-@app.post("/api/auth/otp/verify", response_model=OtpVerifyResponse)
-def verify_organizer_otp(req: OtpVerifyPayload) -> OtpVerifyResponse:
-    norm_email = normalize_email(req.email)
-    clean_code = req.code.strip()
-    rec = store.get_login_otp(norm_email)
-    if rec is None:
-        raise HTTPException(
-            status_code=401,
-            detail="No verification code requested for this email. Request a new OTP.",
-        )
-
-    expected_hash, salt, expires_at_ts = rec
-    if int(time.time()) > expires_at_ts:
-        store.delete_login_otp(norm_email)
-        raise HTTPException(
-            status_code=401,
-            detail="Verification code expired. Please request a new code.",
-        )
-
-    if not verify_otp_hash(clean_code, salt, expected_hash):
-        raise HTTPException(status_code=401, detail="Invalid verification code.")
-
-    store.delete_login_otp(norm_email)
-    token, expires_in = issue_organizer_otp_jwt(norm_email)
-    return OtpVerifyResponse(
-        authenticated=True,
-        access_token=token,
-        expires_in_seconds=expires_in,
-        user={"email": norm_email, "auth_mode": "email_otp"},
-    )
 
 
 @app.get("/api/auth/me")
@@ -1096,7 +1027,7 @@ def manual_move(
             updated_plan=None,
         )
 
-    hard_valid, val_violations, summaries, sat, unsat, metrics = evaluate_seating_plan(
+    hard_valid, remaining_violations, summaries, sat, unsat, metrics = evaluate_seating_plan(
         guests=state.guests,
         classified_tables=classified,
         assignments=new_assignments,
@@ -1106,7 +1037,7 @@ def manual_move(
     target_plan.table_summaries = summaries
     target_plan.unoccupied_seats_total = sum(s.unoccupied_seats for s in summaries)
     target_plan.hard_valid = hard_valid
-    target_plan.hard_violations = val_violations
+    target_plan.hard_violations = remaining_violations
     target_plan.satisfied_preferences = sat
     target_plan.unsatisfied_preferences = unsat
     target_plan.metrics = metrics
@@ -1122,11 +1053,13 @@ def manual_move(
     return ManualMoveResult(
         allowed=True,
         message=(
-            "Guest seating updated."
-            if hard_valid
-            else "Guest seating updated (constraint warning recorded on plan)."
+            "Guest seating updated (with advisory warning: "
+            + ", ".join(sorted({v.code for v in remaining_violations}))
+            + ")."
+            if remaining_violations
+            else "Guest seating updated."
         ),
-        violations=val_violations,
+        violations=remaining_violations,
         updated_plan=target_plan,
     )
 
@@ -1290,6 +1223,32 @@ def agent_chat(
         default_state_factory=_default_state_factory,
         message=req.message,
         history=req.history,
+    )
+
+
+@app.post("/api/agent/chat/stream")
+async def agent_chat_stream(
+    req: AgentChatRequest,
+    user: AuthUser = Depends(get_current_user),
+) -> StreamingResponse:
+    async def event_generator():
+        async for ev in stream_agent_turn(
+            store=store,
+            owner_sub=user.sub,
+            default_state_factory=_default_state_factory,
+            message=req.message,
+            history=req.history,
+        ):
+            yield f"data: {json.dumps(ev)}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
     )
 
 

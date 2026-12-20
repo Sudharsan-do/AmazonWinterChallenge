@@ -16,6 +16,8 @@ export const AdminQrScannerModal: React.FC<AdminQrScannerModalProps> = ({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const mountedRef = useRef(true);
 
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -25,15 +27,23 @@ export const AdminQrScannerModal: React.FC<AdminQrScannerModalProps> = ({
   const verifyingRef = useRef(false);
 
   const stopCamera = () => {
-    const stream = videoRef.current?.srcObject as MediaStream | null;
-    stream?.getTracks().forEach((t) => t.stop());
-    if (videoRef.current) videoRef.current.srcObject = null;
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    if (videoRef.current) {
+      const attached = videoRef.current.srcObject as MediaStream | null;
+      attached?.getTracks().forEach((t) => t.stop());
+      videoRef.current.srcObject = null;
+    }
     setCameraActive(false);
   };
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
-      stopCamera();
+      mountedRef.current = false;
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      if (videoRef.current) videoRef.current.srcObject = null;
     };
   }, []);
 
@@ -68,13 +78,15 @@ export const AdminQrScannerModal: React.FC<AdminQrScannerModalProps> = ({
       return;
     }
     try {
+      stopCamera();
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
+        video: { facingMode: { ideal: "environment" } },
       });
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
       }
+      streamRef.current = stream;
       setCameraActive(true);
     } catch (err) {
       setCameraError(
@@ -87,16 +99,28 @@ export const AdminQrScannerModal: React.FC<AdminQrScannerModalProps> = ({
 
   useEffect(() => {
     if (!cameraActive) return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
     let rafId = 0;
+    let cancelled = false;
+
     const tick = () => {
-      const video = videoRef.current;
+      if (cancelled) return;
+      const vid = videoRef.current;
       const canvas = canvasRef.current;
-      if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA && !verifyingRef.current) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        const ctx = canvas.getContext("2d");
+      if (
+        vid &&
+        canvas &&
+        vid.readyState >= vid.HAVE_ENOUGH_DATA &&
+        vid.videoWidth > 0 &&
+        vid.videoHeight > 0 &&
+        !verifyingRef.current
+      ) {
+        canvas.width = vid.videoWidth;
+        canvas.height = vid.videoHeight;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
         if (ctx) {
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
           const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
           const code = jsQR(imgData.data, imgData.width, imgData.height);
           if (code?.data) {
@@ -107,8 +131,37 @@ export const AdminQrScannerModal: React.FC<AdminQrScannerModalProps> = ({
       }
       rafId = requestAnimationFrame(tick);
     };
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+
+    const attachAndPlay = async () => {
+      if (!video || !stream) {
+        setCameraError("Unable to initialize camera preview element.");
+        stopCamera();
+        return;
+      }
+      try {
+        video.srcObject = stream;
+        await video.play();
+        if (!cancelled) {
+          rafId = requestAnimationFrame(tick);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setCameraError(
+            err instanceof Error
+              ? `Camera stream started, but video playback failed: ${err.message}`
+              : "Unable to play camera stream."
+          );
+          stopCamera();
+        }
+      }
+    };
+
+    void attachAndPlay();
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+    };
   }, [cameraActive]);
 
   const handleImageUpload = async (file: File) => {
@@ -209,7 +262,7 @@ export const AdminQrScannerModal: React.FC<AdminQrScannerModalProps> = ({
 
           {cameraActive && (
             <div className="rounded-xl overflow-hidden border-2 border-[#C9A96E] bg-black relative">
-              <video ref={videoRef} className="w-full max-h-64 object-cover" muted playsInline />
+              <video ref={videoRef} className="w-full max-h-64 object-cover" autoPlay muted playsInline />
               <canvas ref={canvasRef} className="hidden" />
             </div>
           )}

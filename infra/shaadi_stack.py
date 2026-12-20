@@ -254,16 +254,6 @@ class ShaadiSolverStack(cdk.Stack):
             integration=api_integration,
         )
         http_api.add_routes(
-            path="/api/auth/otp/request",
-            methods=[apigwv2.HttpMethod.POST],
-            integration=api_integration,
-        )
-        http_api.add_routes(
-            path="/api/auth/otp/verify",
-            methods=[apigwv2.HttpMethod.POST],
-            integration=api_integration,
-        )
-        http_api.add_routes(
             path="/api/rsvp/public",
             methods=[apigwv2.HttpMethod.GET],
             integration=api_integration,
@@ -273,10 +263,16 @@ class ShaadiSolverStack(cdk.Stack):
             methods=[apigwv2.HttpMethod.POST],
             integration=api_integration,
         )
-        # All operational endpoints protected by Cognito JWT Authorizer
+        # All operational endpoints protected by Cognito JWT Authorizer (exclude OPTIONS so cors_preflight responds 204)
         http_api.add_routes(
             path="/{proxy+}",
-            methods=[apigwv2.HttpMethod.ANY],
+            methods=[
+                apigwv2.HttpMethod.GET,
+                apigwv2.HttpMethod.POST,
+                apigwv2.HttpMethod.PUT,
+                apigwv2.HttpMethod.PATCH,
+                apigwv2.HttpMethod.DELETE,
+            ],
             integration=api_integration,
             authorizer=jwt_authorizer,
         )

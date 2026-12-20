@@ -90,6 +90,16 @@ const ExteriorSceneInner: React.FC<ExteriorSceneProps> = ({
           <stop offset="55%" stopColor="#F59E0B" stopOpacity="0.16" />
           <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
         </radialGradient>
+        <radialGradient id="aurora-estate-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.22" />
+          <stop offset="48%" stopColor="#6EE7B7" stopOpacity="0.09" />
+          <stop offset="100%" stopColor="#0EA5E9" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="snowdrift-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#F0F7FF" stopOpacity="0.92" />
+          <stop offset="65%" stopColor="#CBE0F5" stopOpacity="0.82" />
+          <stop offset="100%" stopColor="#89A9CC" stopOpacity="0.48" />
+        </linearGradient>
       </defs>
 
       {/* Infinite Dark Winter Evening Sky & Snowy Grounds (Zero empty screen margin!) */}
@@ -107,6 +117,43 @@ const ExteriorSceneInner: React.FC<ExteriorSceneProps> = ({
         opacity="0.8"
       />
 
+      {/* Soft Aurora Borealis Frost Wash over Far North & West Grounds */}
+      {(() => {
+        const northGlow = projectPoint(iso, W * 0.45, -14, 0);
+        const westGlow = projectPoint(iso, -16, H * 0.3, 0);
+        return (
+          <g className="pointer-events-none">
+            <ellipse cx={northGlow.x} cy={northGlow.y} rx={980} ry={340} fill="url(#aurora-estate-glow)" className="anim-aurora" />
+            <ellipse cx={westGlow.x} cy={westGlow.y} rx={680} ry={290} fill="url(#aurora-estate-glow)" opacity="0.65" />
+          </g>
+        );
+      })()}
+
+      {/* Twinkling Winter Starfield across the outer moonlit sky */}
+      {Array.from({ length: 48 }, (_, i) => {
+        const angle = (i * 2.399963) % (Math.PI * 2);
+        const ring = 1.18 + (i % 5) * 0.16;
+        const gx = W / 2 + Math.cos(angle) * (W * 0.56 * ring + 6);
+        const gy = H / 2 + Math.sin(angle) * (H * 0.56 * ring + 6);
+        const p = projectPoint(iso, gx, gy, 0);
+        return (
+          <circle
+            key={`star-${i}`}
+            cx={p.x}
+            cy={p.y}
+            r={1.6 + (i % 3) * 0.85}
+            fill={i % 4 === 0 ? "#BAE6FD" : "#F8FAFC"}
+            className="anim-twinkle"
+            style={
+              {
+                "--twinkle-dur": `${(3.1 + (i % 5) * 0.8).toFixed(2)}s`,
+                "--twinkle-delay": `${-((i * 0.9) % 5).toFixed(2)}s`,
+              } as React.CSSProperties
+            }
+          />
+        );
+      })}
+
       {/* Snow-blanketed stone promenade & outer snowbanks */}
       <polygon
         points={projectPoly(iso, [
@@ -116,10 +163,36 @@ const ExteriorSceneInner: React.FC<ExteriorSceneProps> = ({
           [-5.8, H + 4.5, 0],
         ])}
         fill="#243B5A"
-        stroke="#46658E"
-        strokeWidth="1.2"
-        opacity="0.88"
+        stroke="#6286B2"
+        strokeWidth="1.4"
+        opacity="0.9"
       />
+      {/* Sculpted outer snowdrift mounds cradling the winter estate */}
+      {[
+        { gx: -5.4, gy: H * 0.18, rx: 112, ry: 44 },
+        { gx: -5.6, gy: H * 0.82, rx: 118, ry: 46 },
+        { gx: W * 0.16, gy: -4.2, rx: 138, ry: 42 },
+        { gx: W * 0.82, gy: -4.1, rx: 134, ry: 42 },
+        { gx: W + 0.8, gy: H + 4.2, rx: 120, ry: 40 },
+        { gx: entCenter - 8.2, gy: H + 4.6, rx: 124, ry: 44 },
+        { gx: entCenter + 11.4, gy: H + 6.4, rx: 110, ry: 38 },
+        { gx: W * 0.5, gy: -4.8, rx: 165, ry: 48 },
+        { gx: -7.5, gy: H * 0.45, rx: 125, ry: 48 },
+        { gx: W + 7.2, gy: H * 0.48, rx: 130, ry: 48 },
+      ].map((m, idx) => {
+        const mp = projectPoint(iso, m.gx, m.gy, 0);
+        return (
+          <ellipse
+            key={`drift-${idx}`}
+            cx={mp.x}
+            cy={mp.y}
+            rx={m.rx}
+            ry={m.ry}
+            fill="url(#snowdrift-grad)"
+            opacity={0.42 + (idx % 3) * 0.08}
+          />
+        );
+      })}
       <polygon
         points={projectPoly(iso, [
           [-2.0, -1.8, 0],
@@ -127,14 +200,25 @@ const ExteriorSceneInner: React.FC<ExteriorSceneProps> = ({
           [W + 2.0, H + 1.8, 0],
           [-2.0, H + 1.8, 0],
         ])}
-        fill="#BDCEE2"
-        stroke="#E2EEF9"
-        strokeWidth="1.1"
-        opacity="0.45"
+        fill="#D6E6F7"
+        stroke="#F0F8FF"
+        strokeWidth="1.4"
+        opacity="0.58"
       />
 
       {/* Frozen Dark-Blue Winter Brook & Wooden Footbridge */}
       <g>
+        {/* Soft snowbank edges along frozen stream */}
+        <polygon
+          points={projectPoly(iso, [
+            [W + 1.25, -6.0, 0],
+            [W + 5.85, -6.0, 0],
+            [W + 7.1, H + 5.0, 0],
+            [W + 2.0, H + 5.0, 0],
+          ])}
+          fill="#DCEAF8"
+          opacity="0.4"
+        />
         <polygon
           points={projectPoly(iso, [
             [W + 1.8, -6.0, 0],
@@ -143,24 +227,36 @@ const ExteriorSceneInner: React.FC<ExteriorSceneProps> = ({
             [W + 2.6, H + 5.0, 0],
           ])}
           fill="#1D4D75"
-          stroke="#60A5FA"
-          strokeWidth="1.3"
+          stroke="#7DD3FC"
+          strokeWidth="1.5"
         />
-        {[H * 0.08, H * 0.28, H * 0.50, H * 0.72].map((by, idx) => {
-          const p0 = projectPoint(iso, W + 2.7, by, 0);
-          const p1 = projectPoint(iso, W + 4.4, by + 1.4, 0);
+        {/* Crisp crystalline ice shimmer lines */}
+        {[H * 0.08, H * 0.22, H * 0.36, H * 0.50, H * 0.64, H * 0.84].map((by, idx) => {
+          const p0 = projectPoint(iso, W + 2.55, by, 0);
+          const p1 = projectPoint(iso, W + 4.45, by + 1.45, 0);
           return (
-            <line
-              key={idx}
-              x1={p0.x}
-              y1={p0.y}
-              x2={p1.x}
-              y2={p1.y}
-              stroke="#BAE6FD"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              opacity="0.65"
-            />
+            <g key={idx}>
+              <line
+                x1={p0.x}
+                y1={p0.y}
+                x2={p1.x}
+                y2={p1.y}
+                stroke="#E0F2FE"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                opacity="0.72"
+              />
+              <line
+                x1={p0.x + 8}
+                y1={p0.y + 4}
+                x2={p1.x - 10}
+                y2={p1.y + 10}
+                stroke="#BAE6FD"
+                strokeWidth="0.9"
+                strokeLinecap="round"
+                opacity="0.45"
+              />
+            </g>
           );
         })}
         <polygon
@@ -174,6 +270,17 @@ const ExteriorSceneInner: React.FC<ExteriorSceneProps> = ({
           stroke="#1B1E23"
           strokeWidth="1.2"
         />
+        {/* Snow-dusted wooden bridge railings */}
+        {[H * 0.68, H * 0.78].map((ry, ri) => {
+          const a = projectPoint(iso, W + 1.6, ry, 0.75);
+          const b = projectPoint(iso, W + 5.9, ry, 0.75);
+          return (
+            <g key={`rail-${ri}`}>
+              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#5C3A21" strokeWidth="3.2" strokeLinecap="round" />
+              <line x1={a.x} y1={a.y - 1.5} x2={b.x} y2={b.y - 1.5} stroke="#F0F8FF" strokeWidth="1.8" strokeLinecap="round" opacity="0.92" />
+            </g>
+          );
+        })}
         {(() => {
           const b1 = projectPoint(iso, W + 3.2, H * 0.73, 0.3);
           const b2 = projectPoint(iso, W + 4.3, H * 0.74, 0.3);
@@ -329,6 +436,31 @@ const ExteriorSceneInner: React.FC<ExteriorSceneProps> = ({
                     stroke="#1B1E23"
                     strokeWidth="1"
                   />
+                  {/* Thick fresh winter snow blanket & tiny icicles on Chai Bazaar roof */}
+                  <polygon
+                    points={projectPoly(iso, [
+                      [chaiX - 1.75, chaiY - 1.45, 2.06],
+                      [chaiX + 1.75, chaiY - 1.45, 2.06],
+                      [chaiX + 1.65, chaiY + 1.35, 2.06],
+                      [chaiX - 1.65, chaiY + 1.35, 2.06],
+                    ])}
+                    fill="#F4F9FF"
+                    stroke="#CBDDF0"
+                    strokeWidth="0.9"
+                    opacity="0.95"
+                  />
+                  {[-1.4, -0.7, 0, 0.7, 1.4].map((dx, ii) => {
+                    const ic = projectPoint(iso, chaiX + dx, chaiY + 1.62, 1.65);
+                    const len = 5 + (ii % 2) * 3.5;
+                    return (
+                      <polygon
+                        key={`chai-ic-${ii}`}
+                        points={`${ic.x - 1.8},${ic.y} ${ic.x + 1.8},${ic.y} ${ic.x},${ic.y + len}`}
+                        fill="#E0F2FE"
+                        opacity="0.88"
+                      />
+                    );
+                  })}
                 </>
               )}
               <g transform={`translate(${vendorPt.x}, ${vendorPt.y})`}>
@@ -380,6 +512,8 @@ const ExteriorSceneInner: React.FC<ExteriorSceneProps> = ({
                 stroke="#1B1E23"
                 strokeWidth="1.3"
               />
+              {/* Soft snow dusting on vintage car roof */}
+              <path d="M -8 -12.2 Q 1 -14.2 10 -12.2" fill="none" stroke="#F0F8FF" strokeWidth="2.4" strokeLinecap="round" opacity="0.92" />
               <path d="M -8 -10 L 8 -10 L 13 -5 L -12 -5 Z" fill="#BFDBFE" stroke="#1B1E23" strokeWidth="0.9" />
               <path d="M -17 -2 Q -10 2 -3 -2" fill="none" stroke="#F59E0B" strokeWidth="2.4" strokeLinecap="round" />
               <path d="M 8 -2 Q 14 2 20 -2" fill="none" stroke="#EA580C" strokeWidth="2.4" strokeLinecap="round" />
@@ -395,6 +529,50 @@ const ExteriorSceneInner: React.FC<ExteriorSceneProps> = ({
             {!reducedMotion && (
               <SpeechBubble x={dhol1.x} y={dhol1.y - 34} text="Balle Balle! ♪" tone="laugh" durationSec={8} delaySec={-4} />
             )}
+          </g>
+        );
+      })()}
+
+      {/* Footprints in the fresh snow from Vintage Car & Chai Bazaar toward Entrance */}
+      <g opacity="0.58">
+        {Array.from({ length: 8 }, (_, fi) => {
+          const t = fi / 7;
+          const gx = carX - 1.2 + (entCenter + 1.4 - (carX - 1.2)) * t;
+          const gy = carY - 0.6 + (H + 2.2 - (carY - 0.6)) * t + (fi % 2 === 0 ? 0.16 : -0.16);
+          const fp = projectPoint(iso, gx, gy, 0);
+          return <ellipse key={`fp-car-${fi}`} cx={fp.x} cy={fp.y} rx={2.8} ry={1.7} fill="#647E9E" />;
+        })}
+        {Array.from({ length: 7 }, (_, fi) => {
+          const t = fi / 6;
+          const gx = -1.6 + (entCenter - 2.6 - -1.6) * t;
+          const gy = chaiY + 2.4 + (H + 2.8 - (chaiY + 2.4)) * t + (fi % 2 === 0 ? 0.15 : -0.15);
+          const fp = projectPoint(iso, gx, gy, 0);
+          return <ellipse key={`fp-chai-${fi}`} cx={fp.x} cy={fp.y} rx={2.6} ry={1.6} fill="#647E9E" />;
+        })}
+      </g>
+
+      {/* Charming Winter-Shaadi Snowman with Maroon/Marigold Scarf near South-West Entrance */}
+      {(() => {
+        const sm = projectPoint(iso, entCenter - 7.6, H + 3.0, 0);
+        return (
+          <g transform={`translate(${sm.x}, ${sm.y}) scale(1.18)`}>
+            <ellipse cx={2} cy={6} rx={12} ry={5.5} fill="#070E1A" opacity="0.4" />
+            <circle cx={0} cy={-1} r={9.5} fill="#F4F9FF" stroke="#94A3B8" strokeWidth="1" />
+            <circle cx={0} cy={-12} r={6.8} fill="#F8FBFF" stroke="#94A3B8" strokeWidth="0.95" />
+            <circle cx={0} cy={-20.5} r={4.8} fill="#FFFFFF" stroke="#94A3B8" strokeWidth="0.9" />
+            {/* Maroon & Gold Shaadi Scarf */}
+            <path d="M -5.2 -16.2 Q 0 -14.2 5.2 -16.2" fill="none" stroke="#9F1239" strokeWidth="3.2" strokeLinecap="round" />
+            <path d="M 3.2 -15.6 L 5.6 -9.8" stroke="#9F1239" strokeWidth="2.8" strokeLinecap="round" />
+            <path d="M 3.2 -15.6 L 5.6 -9.8" stroke="#FBBF24" strokeWidth="1" strokeDasharray="1.8 1.8" strokeLinecap="round" />
+            {/* Carrot nose, coal eyes & top hat */}
+            <circle cx={-1.8} cy={-21.5} r={0.9} fill="#0F172A" />
+            <circle cx={1.8} cy={-21.5} r={0.9} fill="#0F172A" />
+            <polygon points="0,-20.2 5.2,-19.2 0,-18.8" fill="#EA580C" />
+            <circle cx={0} cy={-11.5} r={1} fill="#334155" />
+            <circle cx={0} cy={-7.5} r={1} fill="#334155" />
+            <rect x={-5.8} y={-25.5} width={11.6} height={1.8} rx={0.8} fill="#1E293B" />
+            <rect x={-3.6} y={-30.8} width={7.2} height={5.6} rx={0.9} fill="#1E293B" />
+            <rect x={-3.6} y={-26.6} width={7.2} height={1.4} fill="#F59E0B" />
           </g>
         );
       })()}
@@ -434,7 +612,9 @@ const ExteriorSceneInner: React.FC<ExteriorSceneProps> = ({
             <circle cx={-8.5} cy={-6} r={13} fill="#1B3A37" stroke="#0F172A" strokeWidth="1.2" />
             <circle cx={8.5} cy={-5} r={12} fill="#173330" stroke="#0F172A" strokeWidth="1.2" />
             <circle cx={0} cy={-15} r={14} fill="#224743" stroke="#0F172A" strokeWidth="1.2" />
-            <path d="M -10 -19 Q -2 -28 9 -19 Q 3 -12 -10 -19 Z" fill="#F1F7FD" opacity="0.95" />
+            <path d="M -10 -19 Q -2 -28 9 -19 Q 3 -12 -10 -19 Z" fill="#F4F9FF" opacity="0.96" />
+            <path d="M -17 -9 Q -9 -15 -3 -9 Q -9 -5 -17 -9 Z" fill="#E6F2FC" opacity="0.9" />
+            <path d="M 3 -8 Q 10 -14 17 -8 Q 10 -4 3 -8 Z" fill="#E6F2FC" opacity="0.88" />
             {/* Festive Winter Christmas Baubles & Warm Lights */}
             <circle cx={-6} cy={-5} r={1.8} fill="#DC2626" />
             <circle cx={6} cy={-4} r={1.8} fill="#FBBF24" />

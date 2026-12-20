@@ -109,22 +109,35 @@ def test_api_end_to_end_workflows(tmp_path: Path, monkeypatch):
     assert approved_state["approved_plan"]["total_confirmed_guests"] == 396
     assert approved_state["approved_plan"]["hard_valid"] is True
 
-    # 4. Manual move is unrestricted (allowed=True) even when moving G-001 to draught table, while reporting warning
+    # 4. Manual move allows H7_DRAUGHT as an advisory override (while capacity/accessibility stay enforced)
     draught_table = next(
         t for t in approved_state["classified_tables"] if t["effective_env"] == "draught"
+    )
+    # Pick a draught table that has at least 1 free seat so H1_CAPACITY does not block it
+    open_draught_table = next(
+        (
+            t
+            for t in approved_state["classified_tables"]
+            if t["effective_env"] == "draught"
+            and next(
+                (s["unoccupied_seats"] for s in approved_state["approved_plan"]["table_summaries"] if s["table_id"] == t["table_id"]),
+                0,
+            ) >= 1
+        ),
+        draught_table,
     )
     manual_move_res = client.post(
         "/api/plan/manual-move",
         json={
             "guest_id": "G-001",
-            "target_table_id": draught_table["table_id"],
+            "target_table_id": open_draught_table["table_id"],
             "apply_to": "approved",
         },
     )
     assert manual_move_res.status_code == 200
     move_json = manual_move_res.json()
     assert move_json["allowed"] is True
-    assert move_json["updated_plan"]["assignments"]["G-001"] == draught_table["table_id"]
+    assert move_json["updated_plan"]["assignments"]["G-001"] == open_draught_table["table_id"]
     assert any(v["code"] == "H7_DRAUGHT" for v in move_json["violations"])
     assert all(g.get("email") and "@" in g["email"] for g in state["guests"])
 

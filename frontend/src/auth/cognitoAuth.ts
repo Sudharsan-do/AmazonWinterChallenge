@@ -4,7 +4,7 @@ const TOKEN_STORAGE_KEY = "shaadi_auth_session_v1";
 const PKCE_VERIFIER_KEY = "shaadi_pkce_verifier";
 
 export interface AuthSession {
-  mode: "cognito" | "otp" | "local";
+  mode: "cognito" | "local";
   email: string;
   idToken?: string;
   expiresAt?: number;
@@ -32,7 +32,12 @@ export function getStoredSession(): AuthSession | null {
     const raw = sessionStorage.getItem(TOKEN_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AuthSession;
-    if ((parsed.mode !== "cognito" && parsed.mode !== "otp") || !parsed.idToken) {
+    if (parsed.mode === "cognito") {
+      if (!parsed.idToken) {
+        sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+        return null;
+      }
+    } else if (parsed.mode !== "local") {
       sessionStorage.removeItem(TOKEN_STORAGE_KEY);
       return null;
     }
@@ -71,7 +76,7 @@ export function startCognitoLogout(cfg: AuthConfig | null): boolean {
 
 export function getAuthHeaders(): Record<string, string> {
   const sess = getStoredSession();
-  if ((sess?.mode === "cognito" || sess?.mode === "otp") && sess.idToken) {
+  if (sess?.mode === "cognito" && sess.idToken) {
     return { Authorization: `Bearer ${sess.idToken}` };
   }
   if (sess?.mode === "local" && sess.email) {

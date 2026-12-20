@@ -321,22 +321,39 @@ class DynamoPersistence:
         for it in items:
             working = apply_state_delta(working, json.loads(it["inverse_patch_json"]))
 
-        restored = WeddingState.model_validate(
+        pre_restored = WeddingState.model_validate(
             {
                 **working,
                 "classified_tables": [],
                 "thermal_field": None,
-                "version": current.version,
+                "version": target_version,
             }
         )
-        return self.save_state(
-            restored,
-            action="rollback",
-            actor=actor,
-            summary=f"Rolled back from v{current.version} to v{target_version}: {reason}",
-            owner_sub=owner_sub,
-            reverted_version=target_version,
+        classified, thermal_field = compute_venue_thermodynamics(pre_restored.venue)
+        restored = WeddingState.model_validate(
+            {
+                **working,
+                "classified_tables": classified,
+                "thermal_field": thermal_field,
+                "version": target_version,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            }
         )
+        self._table.put_item(
+            Item={
+                "PK": pk,
+                "SK": "STATE#CURRENT",
+                "entity_type": "state",
+                "wedding_id": restored.wedding_id,
+                "version": restored.version,
+                "updated_at": restored.updated_at,
+                "payload_json": restored.model_dump_json(),
+            }
+        )
+        with self._table.batch_writer() as batch:
+            for it in items:
+                batch.delete_item(Key={"PK": pk, "SK": it["SK"]})
+        return restored
 
     def list_passes(self, wedding_id: str) -> list[GuestPassRecord]:
         resp = self._table.query(

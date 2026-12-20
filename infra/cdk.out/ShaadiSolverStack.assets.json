@@ -1,16 +1,16 @@
 {
   "version": "55.0.0",
   "files": {
-    "8a7749e46283849465f68a67d51b208bc035facda2b080c1ffa9b6d5eb3a168a": {
+    "433818cd7c1b2d0b3edb4d28e558579962d83429f115c167556577acd56e2ced": {
       "displayName": "ShaadiSolverStack Template",
       "source": {
         "path": "ShaadiSolverStack.template.json",
         "packaging": "file"
       },
       "destinations": {
-        "426143721277-ap-south-1-956f3ff8": {
+        "426143721277-ap-south-1-3f4aa5b0": {
           "bucketName": "cdk-hnb659fds-assets-426143721277-ap-south-1",
-          "objectKey": "8a7749e46283849465f68a67d51b208bc035facda2b080c1ffa9b6d5eb3a168a.json",
+          "objectKey": "433818cd7c1b2d0b3edb4d28e558579962d83429f115c167556577acd56e2ced.json",
           "region": "ap-south-1",
           "assumeRoleArn": "arn:${AWS::Partition}:iam::426143721277:role/cdk-hnb659fds-file-publishing-role-426143721277-ap-south-1"
         }

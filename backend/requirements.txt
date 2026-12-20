@@ -6,6 +6,7 @@ openpyxl>=3.1,<4.0
 python-multipart>=0.0.9
 boto3>=1.35
 strands-agents>=0.1
+google-genai>=1.0
 qrcode[pil]>=8.0
 mangum>=0.19
 PyJWT[crypto]>=2.9

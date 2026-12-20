@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Compass, Layers, Maximize2, Move, Play, Sparkles, Wind, ZoomIn, ZoomOut } from "lucide-react";
+import { Compass, Layers, Maximize2, Move, Play, Snowflake, Sparkles, Wind, ZoomIn, ZoomOut } from "lucide-react";
+import { type SnowIntensity, WinterSnowfall } from "../common/WinterSnowfall";
 import type {
   ClassifiedTable,
   EnvThresholds,
@@ -42,6 +43,8 @@ interface VenueDioramaProps {
   venueEditMode: boolean;
   onToggleTableDrag?: () => void;
   reducedMotion: boolean;
+  snowMode?: SnowIntensity;
+  onCycleSnowMode?: () => void;
   onSelectTable: (tableId: string | null) => void;
   onSelectGuest: (guestId: string, tableId: string) => void;
   onManualMoveGuest: (guestId: string, targetTableId: string) => void;
@@ -78,18 +81,29 @@ function evalQuadBezier(t: number, p0: number, p1: number, p2: number): number {
   return u * u * p0 + 2 * u * t * p1 + t * t * p2;
 }
 
-const FULL_ESTATE_SNOW = Array.from({ length: 40 }, (_, idx) => {
-  // Deterministic spread across the 200% overscan exterior (pure GPU CSS keyframes, 1 circle per flake)
-  const fx = ((idx * 0.61803398875) % 1) * 1.9 - 0.45;
-  const fy = ((idx * 0.38196601125 + 0.08) % 1) * 1.2 - 0.35;
+const FULL_ESTATE_SNOW = Array.from({ length: 140 }, (_, idx) => {
+  // Deterministic spread across the full 200% overscan exterior (pure GPU CSS keyframes, 1 circle per flake)
+  const fx = ((idx * 0.61803398875) % 1) * 2.1 - 0.55;
+  const fy = ((idx * 0.38196601125 + 0.04) % 1) * 1.55 - 0.52;
+  const layer = idx % 3;
   return {
     fx,
     fy,
-    r: 2.6 + (idx % 3) * 0.9,
-    dur: `${11 + (idx % 5) * 2.2}s`,
-    delay: `${-((idx * 1.45) % 15).toFixed(2)}s`,
+    r: layer === 0 ? 2.4 : layer === 1 ? 3.8 : 5.4,
+    op: layer === 0 ? 0.45 : layer === 1 ? 0.72 : 0.88,
+    sway: `${(layer === 0 ? 26 : layer === 1 ? 48 : 74) * (idx % 2 === 0 ? 1 : -1)}px`,
+    drift: `${84 + (idx % 5) * 22}px`,
+    dur: `${(layer === 0 ? 17 : layer === 1 ? 13 : 9.5) + (idx % 5) * 1.6}s`,
+    delay: `${-((idx * 1.27) % 20).toFixed(2)}s`,
   };
 });
+
+const SNOW_LABELS: Record<SnowIntensity, string> = {
+  off: "No Snow",
+  gentle: "Light",
+  flurry: "Flurry",
+  blizzard: "Blizzard",
+};
 
 function buildThermalFloorDataUrl(
   thermalField: ThermalField | null | undefined,
@@ -125,6 +139,8 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
   venueEditMode,
   onToggleTableDrag,
   reducedMotion,
+  snowMode = "gentle",
+  onCycleSnowMode,
   onSelectTable,
   onSelectGuest,
   onManualMoveGuest,
@@ -703,6 +719,17 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
               const b = projectPoint(iso, ...pt(s1, mz));
               return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#4A3728" strokeWidth="0.9" />;
             })}
+            {/* Crisp frosty diagonal sheen across winter window panes */}
+            <polygon
+              points={projectPoly(iso, [
+                pt(s0 + curtainW * 0.72, zTop - 0.12),
+                pt(s0 + curtainW * 0.72 + op.length * 0.22, zTop - 0.12),
+                pt(s0 + curtainW * 0.72 + op.length * 0.06, zBot + 0.15),
+                pt(s0 + curtainW * 0.72, zBot + 0.15),
+              ])}
+              fill="#FFFFFF"
+              opacity="0.34"
+            />
             {/* Flowing Golden Silk Drapes on Left & Right of Window */}
             <polygon
               points={projectPoly(iso, [
@@ -864,6 +891,16 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
                   stroke="#5C4430"
                   strokeWidth="1.6"
                 />
+                {/* Fresh snow dusting along entrance portico gable roof */}
+                <polyline
+                  points={`${postATop.x},${postATop.y - 1} ${gablePeak.x},${gablePeak.y - 1.5} ${postBTop.x},${postBTop.y - 1}`}
+                  fill="none"
+                  stroke="#F0F8FF"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity="0.92"
+                />
                 {/* Airflow streaks entering doorway */}
                 {[0.3, 0.5, 0.7].map((f, i) => {
                   const s = s0 + (s1 - s0) * f;
@@ -892,13 +929,26 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
                     />
                   );
                 })}
+                <rect
+                  x={labelPt.x - 42}
+                  y={labelPt.y + 4.5}
+                  width={84}
+                  height={13}
+                  rx={6.5}
+                  fill="#0F172A"
+                  fillOpacity="0.68"
+                  stroke="#E2E8F0"
+                  strokeWidth="0.6"
+                  strokeOpacity="0.55"
+                />
                 <text
                   x={labelPt.x}
-                  y={labelPt.y + 14}
+                  y={labelPt.y + 13.8}
                   textAnchor="middle"
-                  fontSize="8.5"
+                  fontSize="8.0"
                   fontWeight="700"
-                  fill="#4A3728"
+                  fill="#F8FAFC"
+                  letterSpacing="0.03em"
                 >
                   {op.label}
                 </text>
@@ -1005,23 +1055,32 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
       }`}
       style={{ touchAction: "none" }}
     >
+      {/* GPU-composited perimeter snowfall (masks out the banquet hall center so tables & names stay crystal clear!) */}
+      <WinterSnowfall
+        mode={snowMode}
+        reducedMotion={reducedMotion}
+        clearCenter
+        className="pointer-events-none absolute inset-0 z-[5] overflow-hidden"
+      />
+
       {/* Minimal Thermal Gradient & Accessibility Legend Pill (Bottom-Left) */}
-      <div className="absolute bottom-3 left-3 z-10 flex items-center gap-3 rounded-full border border-[#C9A96E]/50 bg-[#FFFDF8]/90 backdrop-blur-md px-3 py-1 text-[11px] text-[#3B1822] shadow-md">
-        <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums text-sky-700">
-          <Wind className="w-3 h-3 text-sky-600" />
+      <div className="frost-pill absolute bottom-3 left-3 z-10 flex items-center gap-3 rounded-full px-3 py-1 text-[11px] text-[#3B1822]">
+        <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-sky-700">
+          <Snowflake className="w-3 h-3 text-sky-500" />
           {(thermalField?.min_temp_c ?? 14).toFixed(0)}°C
         </span>
         <span
-          className="w-16 h-2 rounded-full border border-stone-400/40"
+          className="w-16 h-2 rounded-full border border-white/70 shadow-inner"
           style={{
             background: "linear-gradient(90deg, #60A5FA 0%, #94A3B8 48%, #FDE68A 72%, #EA580C 100%)",
           }}
           title="Continuous 2D heat-diffusion gradient across Draught and Warm interior zones"
         />
-        <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums text-amber-800">
+        <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-amber-800">
+          <Wind className="w-3 h-3 text-amber-600" />
           {(thermalField?.max_temp_c ?? 23).toFixed(0)}°C
         </span>
-        <span className="inline-flex items-center gap-1.5 font-medium text-teal-800 border-l border-stone-300 pl-2.5">
+        <span className="inline-flex items-center gap-1.5 font-medium text-teal-800 border-l border-stone-300/80 pl-2.5">
           <span className="w-3 h-1.5 rounded-full bg-teal-600" />
           WC = 2 seats
         </span>
@@ -1151,10 +1210,39 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
           </button>
         )}
 
+        {onCycleSnowMode && (
+          <button
+            type="button"
+            onClick={onCycleSnowMode}
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+              snowMode === "blizzard"
+                ? "bg-sky-700 text-sky-50 border border-sky-300/70 shadow-md"
+                : snowMode === "off"
+                ? "frost-pill text-stone-500 hover:text-[#3B1822]"
+                : "frost-pill text-sky-900 hover:bg-sky-50"
+            }`}
+            title="Cycle snowfall intensity (Flurry · Blizzard · Light · Off)"
+          >
+            <Snowflake
+              className={`w-3 h-3 ${
+                snowMode === "blizzard" && !reducedMotion
+                  ? "text-sky-200 animate-spin"
+                  : snowMode === "blizzard"
+                  ? "text-sky-200"
+                  : snowMode === "off"
+                  ? "text-stone-400"
+                  : "text-sky-600"
+              }`}
+              style={snowMode === "blizzard" && !reducedMotion ? { animationDuration: "6s" } : undefined}
+            />
+            {SNOW_LABELS[snowMode]}
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => applyCamera(1.45, 0, 0)}
-          className="inline-flex items-center gap-1 rounded-full border border-[#C9A96E]/50 bg-[#FFFDF8]/92 hover:bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-[#3B1822] shadow-md transition"
+          className="frost-pill inline-flex items-center gap-1 rounded-full hover:bg-amber-50/90 px-2.5 py-1 text-[11px] font-semibold text-[#3B1822] transition"
           title="Center on banquet hall (drag canvas to explore)"
         >
           <Sparkles className="w-3 h-3 text-[#B45309]" />
@@ -1164,7 +1252,7 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
         <button
           type="button"
           onClick={() => applyCamera(1.0, 0, 0)}
-          className="inline-flex items-center gap-1 rounded-full border border-[#C9A96E]/50 bg-[#FFFDF8]/92 hover:bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-[#3B1822] shadow-md transition"
+          className="frost-pill inline-flex items-center gap-1 rounded-full hover:bg-amber-50/90 px-2.5 py-1 text-[11px] font-semibold text-[#3B1822] transition"
           title="Full-bleed 40-table estate overview"
         >
           <Maximize2 className="w-3 h-3 text-[#7F1D3A]" />
@@ -1174,7 +1262,7 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
         <button
           type="button"
           onClick={() => setViewMode((m) => (m === "isometric" ? "topdown" : "isometric"))}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#C9A96E]/50 bg-[#FFFDF8]/92 hover:bg-amber-50 px-3 py-1 text-[11px] font-semibold text-[#3B1822] shadow-md transition"
+          className="frost-pill inline-flex items-center gap-1.5 rounded-full hover:bg-amber-50/90 px-3 py-1 text-[11px] font-semibold text-[#3B1822] transition"
           title="Switch between Isometric Cutaway and Flat Top-Down Bird's-Eye View"
         >
           <Layers className="w-3 h-3 text-[#7F1D3A]" />
@@ -1182,7 +1270,7 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
         </button>
 
         <div
-          className="flex items-center gap-0.5 rounded-full border border-[#C9A96E]/50 bg-[#FFFDF8]/92 backdrop-blur-md px-1.5 py-0.5 shadow-md"
+          className="frost-pill flex items-center gap-0.5 rounded-full px-1.5 py-0.5"
           title="Drag background to pan · Scroll to zoom"
         >
           <button
@@ -1209,7 +1297,7 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
 
       {/* Minimal Left Hover Card: Individual Guest or All People at Hovered Table */}
       {hoveredGuestInfo && !draggingGuest ? (
-        <div className="absolute bottom-11 left-3 z-20 rounded-xl border border-[#C9A96E]/60 bg-[#FFFDF8]/95 backdrop-blur-md px-3 py-2 text-xs text-[#2D1E17] shadow-xl pointer-events-none max-w-xs">
+        <div className="frost-card absolute bottom-11 left-3 z-20 rounded-xl px-3 py-2 text-xs text-[#2D1E17] pointer-events-none max-w-xs">
           <div className="font-bold text-[#4A1221]">{hoveredGuestInfo.guest.name}</div>
           <div className="text-[11px] text-stone-600">
             {hoveredGuestInfo.guest.group || hoveredGuestInfo.guest.guest_id}
@@ -1218,7 +1306,7 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
           </div>
         </div>
       ) : hoveredTableInfo && !draggingGuest ? (
-        <div className="absolute bottom-11 left-3 z-20 w-64 rounded-xl border border-[#C9A96E]/70 bg-[#FFFDF8]/95 backdrop-blur-md px-3 py-2.5 text-xs text-[#2D1E17] shadow-xl pointer-events-none">
+        <div className="frost-card absolute bottom-11 left-3 z-20 w-64 rounded-xl px-3 py-2.5 text-xs text-[#2D1E17] pointer-events-none">
           <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-amber-900/15">
             <div className="font-bold text-[#4A1221]">
               Table {hoveredTableInfo.table.table_number}
@@ -1304,20 +1392,23 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
           <ExteriorScene venue={venue} iso={iso} reducedMotion={reducedMotion} />
 
           {/* Lightweight GPU-composited Snow across 200% Winter Sky & Snowy Grounds (underneath indoor hall floor) */}
-          {!reducedMotion && (
+          {!reducedMotion && snowMode !== "off" && (
             <g className="pointer-events-none select-none">
               {FULL_ESTATE_SNOW.map((sf, idx) => (
                 <circle
                   key={idx}
                   cx={sf.fx * totalW}
                   cy={sf.fy * totalH}
-                  r={sf.r}
-                  fill="#FFFFFF"
+                  r={snowMode === "blizzard" ? sf.r * 1.18 : snowMode === "gentle" ? sf.r * 0.85 : sf.r}
+                  fill="#F0F8FF"
                   className="anim-snow"
                   style={
                     {
-                      "--snow-dur": sf.dur,
+                      "--snow-dur": snowMode === "blizzard" ? `${parseFloat(sf.dur) * 0.62}s` : sf.dur,
                       "--snow-delay": sf.delay,
+                      "--snow-op": snowMode === "gentle" ? sf.op * 0.72 : sf.op,
+                      "--snow-sway": sf.sway,
+                      "--snow-drift": sf.drift,
                     } as React.CSSProperties
                   }
                 />
@@ -1505,6 +1596,17 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
                 stroke="#4A3728"
                 strokeWidth="1.2"
               />
+              {/* Crisp fresh snow blanket capping the North exterior parapet */}
+              <polygon
+                points={projectPoly(iso, [
+                  [0, -wallT * 0.92, backWallH + 0.04],
+                  [W, -wallT * 0.92, backWallH + 0.04],
+                  [W, -0.06, backWallH + 0.04],
+                  [0, -0.06, backWallH + 0.04],
+                ])}
+                fill="#F0F8FF"
+                opacity="0.9"
+              />
               <polygon
                 points={projectPoly(iso, [
                   [0, 0, 0],
@@ -1516,6 +1618,21 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
                 stroke="#4A3728"
                 strokeWidth="1.3"
               />
+              {/* Delicate icicles glimmering along the North top inner lip */}
+              {Array.from({ length: 14 }, (_, ii) => {
+                const ix = (W / 15) * (ii + 1);
+                if (ix > W / 2 - 4.5 && ix < W / 2 + 4.5) return null;
+                const ip = projectPoint(iso, ix, 0.03, backWallH);
+                const len = 5 + (ii % 3) * 2.8;
+                return (
+                  <polygon
+                    key={`ic-n-${ii}`}
+                    points={`${ip.x - 1.6},${ip.y} ${ip.x + 1.6},${ip.y} ${ip.x},${ip.y + len}`}
+                    fill="#E0F2FE"
+                    opacity="0.82"
+                  />
+                );
+              })}
               {/* Timber-Truss Gable over Mandap (North center) */}
               <polygon
                 points={projectPoly(iso, [
@@ -1527,6 +1644,22 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
                 stroke="#4A3728"
                 strokeWidth="1.4"
               />
+              {/* Snow-capped ridge along Mandap gable roof */}
+              {(() => {
+                const gl = projectPoint(iso, W / 2 - 4.2, -wallT, backWallH);
+                const gp = projectPoint(iso, W / 2, -wallT * 0.5, backWallH + 2.02);
+                const gr = projectPoint(iso, W / 2 + 4.2, -wallT, backWallH);
+                return (
+                  <polyline
+                    points={`${gl.x},${gl.y - 1.5} ${gp.x},${gp.y - 2} ${gr.x},${gr.y - 1.5}`}
+                    fill="none"
+                    stroke="#F4F9FF"
+                    strokeWidth="4.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                );
+              })()}
               <polygon
                 points={projectPoly(iso, [
                   [W / 2 - 3.3, 0, backWallH + 0.1],
@@ -1551,6 +1684,17 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
                 stroke="#4A3728"
                 strokeWidth="1.2"
               />
+              {/* Crisp fresh snow blanket capping the West exterior parapet */}
+              <polygon
+                points={projectPoly(iso, [
+                  [-wallT * 0.92, 0, backWallH + 0.04],
+                  [-0.06, 0, backWallH + 0.04],
+                  [-0.06, H, backWallH + 0.04],
+                  [-wallT * 0.92, H, backWallH + 0.04],
+                ])}
+                fill="#F0F8FF"
+                opacity="0.9"
+              />
               <polygon
                 points={projectPoly(iso, [
                   [0, 0, 0],
@@ -1562,6 +1706,20 @@ export const VenueDiorama: React.FC<VenueDioramaProps> = ({
                 stroke="#4A3728"
                 strokeWidth="1.3"
               />
+              {/* Delicate icicles glimmering along the West top inner lip */}
+              {Array.from({ length: 11 }, (_, ii) => {
+                const iy = (H / 12) * (ii + 1);
+                const ip = projectPoint(iso, 0.03, iy, backWallH);
+                const len = 4.5 + (ii % 3) * 2.4;
+                return (
+                  <polygon
+                    key={`ic-w-${ii}`}
+                    points={`${ip.x - 1.5},${ip.y} ${ip.x + 1.5},${ip.y} ${ip.x},${ip.y + len}`}
+                    fill="#E0F2FE"
+                    opacity="0.8"
+                  />
+                );
+              })}
             </g>
           )}
 

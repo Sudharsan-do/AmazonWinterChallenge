@@ -605,23 +605,42 @@ class LocalPersistence:
             inv_patch = json.loads(inv_json)
             working = apply_state_delta(working, inv_patch)
 
-        # Recompute derived thermodynamic fields & validate restored model
+        # Recompute derived thermodynamic fields & validate restored model at exact target_version
+        classified, thermal_field = compute_venue_thermodynamics(
+            WeddingState.model_validate(
+                {**working, "classified_tables": [], "thermal_field": None, "version": target_version}
+            ).venue
+        )
         restored = WeddingState.model_validate(
             {
                 **working,
-                "classified_tables": [],
-                "thermal_field": None,
-                "version": current.version,
+                "classified_tables": classified,
+                "thermal_field": thermal_field,
+                "version": target_version,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
             }
         )
-        return self.save_state(
-            restored,
-            action="rollback",
-            actor=actor,
-            summary=f"Rolled back from v{current.version} to v{target_version}: {reason}",
-            owner_sub=owner_sub,
-            reverted_version=target_version,
-        )
+        payload = restored.model_dump_json()
+
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO wedding_state (id, wedding_id, is_demo, updated_at, payload_json)
+                VALUES (1, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    wedding_id = excluded.wedding_id,
+                    is_demo = excluded.is_demo,
+                    updated_at = excluded.updated_at,
+                    payload_json = excluded.payload_json
+                """,
+                (restored.wedding_id, 1 if restored.is_demo else 0, restored.updated_at, payload),
+            )
+            conn.execute(
+                "DELETE FROM state_events WHERE wedding_id = ? AND version > ?",
+                (restored.wedding_id, target_version),
+            )
+
+        return restored
 
     def list_passes(self, wedding_id: str) -> list[GuestPassRecord]:
         with self._connect() as conn:

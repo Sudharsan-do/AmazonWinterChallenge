@@ -14,9 +14,7 @@ export const CreateWeddingModal: React.FC<CreateWeddingModalProps> = ({
   onCreate,
 }) => {
   const [form, setForm] = useState<CreateWeddingRequest>({
-    wedding_name: "Meera & Rohan — Winter Reception",
-    couple_names: "Meera Kapoor & Rohan Malhotra",
-    event_date: "2026-12-20",
+    wedding_name: "Winter Wedding Reception",
     width: 56,
     height: 44,
     table_count: 60,
@@ -66,26 +64,6 @@ export const CreateWeddingModal: React.FC<CreateWeddingModalProps> = ({
               className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5"
             />
           </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="font-semibold text-stone-700">Couple Names</span>
-              <input
-                type="text"
-                value={form.couple_names}
-                onChange={(e) => setForm({ ...form, couple_names: e.target.value })}
-                className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5"
-              />
-            </label>
-            <label className="block">
-              <span className="font-semibold text-stone-700">Reception Date</span>
-              <input
-                type="date"
-                value={form.event_date}
-                onChange={(e) => setForm({ ...form, event_date: e.target.value })}
-                className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5"
-              />
-            </label>
-          </div>
 
           <div className="grid grid-cols-2 gap-3 pt-1">
             <label className="block">

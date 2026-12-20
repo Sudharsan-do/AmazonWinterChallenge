@@ -11,10 +11,8 @@ import {
   Mail,
   MoreHorizontal,
   QrCode,
-  Search,
   SlidersHorizontal,
   Sparkles,
-  Trash2,
   Undo2,
   Users,
   X,
@@ -26,6 +24,7 @@ import {
   startCognitoLogout,
 } from "./auth/cognitoAuth";
 import { MarigoldIcon } from "./components/common/Icons";
+import { type SnowIntensity, WinterSnowfall } from "./components/common/WinterSnowfall";
 import { VenueDiorama } from "./components/diorama/VenueDiorama";
 import { SidePanel } from "./components/panels/SidePanel";
 import { AdminQrScannerModal } from "./components/views/AdminQrScannerModal";
@@ -62,8 +61,6 @@ export function App() {
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
   const [selectedGuestId, setSelectedGuestId] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [showSearchInput, setShowSearchInput] = useState(false);
 
   const [previewProposal, setPreviewProposal] = useState(true);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
@@ -71,13 +68,21 @@ export function App() {
       ? window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
       : false
   );
+  const [snowMode, setSnowMode] = useState<SnowIntensity>("gentle");
+  const cycleSnowMode = useCallback(() => {
+    setSnowMode((cur) => {
+      if (cur === "flurry") return "blizzard";
+      if (cur === "blizzard") return "gentle";
+      if (cur === "gentle") return "off";
+      return "flurry";
+    });
+  }, []);
 
   const [showLateRsvpModal, setShowLateRsvpModal] = useState(false);
   const [showInvitationsModal, setShowInvitationsModal] = useState(false);
   const [showCopilot, setShowCopilot] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showScannerModal, setShowScannerModal] = useState(false);
-  const [showClearSignoutConfirm, setShowClearSignoutConfirm] = useState(false);
   const [inviteToast, setInviteToast] = useState<InvitationSendResponse | null>(null);
   const [authConfig, setAuthConfig] = useState<AuthConfig | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -307,23 +312,6 @@ export function App() {
     startCognitoLogout(authConfig);
   };
 
-  const handleSignOutAndClearData = async () => {
-    setIsBusy(true);
-    try {
-      await api.clearUserData();
-      setShowClearSignoutConfirm(false);
-      handleSignOutOnly();
-    } catch (err) {
-      setShowClearSignoutConfirm(false);
-      setManualError({
-        message: err instanceof Error ? err.message : "Failed to clear user data from database.",
-        violations: [],
-      });
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
   const handleOptimise = async (
     weights: SolverWeights,
     preserveExisting: boolean,
@@ -370,12 +358,13 @@ export function App() {
 
   if (!authChecked) {
     return (
-      <div className="min-h-screen bg-[#0D1829] text-amber-100 flex items-center justify-center">
-        <div className="text-center space-y-2">
-          <div className="font-display text-3xl font-bold text-amber-200">
+      <div className="relative min-h-screen bg-[#0D1829] text-amber-100 flex items-center justify-center overflow-hidden">
+        <WinterSnowfall mode="flurry" showAtmosphere reducedMotion={reducedMotion} />
+        <div className="relative z-10 text-center space-y-2">
+          <div className="font-display text-3xl font-bold text-amber-200 drop-shadow">
             Shaadi Seating Solver
           </div>
-          <p className="text-xs text-amber-200/70">Checking organizer session...</p>
+          <p className="text-xs text-sky-100/80">Checking organizer session...</p>
         </div>
       </div>
     );
@@ -406,8 +395,9 @@ export function App() {
 
   if (loadError) {
     return (
-      <div className="min-h-screen bg-[#0D1829] text-amber-50 flex items-center justify-center p-6">
-        <div className="max-w-md rounded-2xl border border-amber-400/35 bg-[#1B0910] p-6 text-center space-y-3 shadow-2xl">
+      <div className="relative min-h-screen bg-[#0D1829] text-amber-50 flex items-center justify-center p-6 overflow-hidden">
+        <WinterSnowfall mode="gentle" showAtmosphere reducedMotion={reducedMotion} />
+        <div className="relative z-10 max-w-md rounded-2xl border border-amber-400/35 bg-[#1B0910]/95 backdrop-blur-md p-6 text-center space-y-3 shadow-2xl">
           <h1 className="font-display text-2xl font-bold text-amber-200">
             Shaadi Seating Solver
           </h1>
@@ -428,12 +418,13 @@ export function App() {
 
   if (!state) {
     return (
-      <div className="min-h-screen bg-[#0D1829] text-amber-100 flex items-center justify-center">
-        <div className="text-center space-y-2">
-          <div className="font-display text-3xl font-bold text-amber-200">
+      <div className="relative min-h-screen bg-[#0D1829] text-amber-100 flex items-center justify-center overflow-hidden">
+        <WinterSnowfall mode="flurry" showAtmosphere reducedMotion={reducedMotion} />
+        <div className="relative z-10 text-center space-y-2">
+          <div className="font-display text-3xl font-bold text-amber-200 drop-shadow">
             Shaadi Seating Solver
           </div>
-          <p className="text-xs text-amber-200/70">
+          <p className="text-xs text-sky-100/80">
             Illuminating the winter wedding reception hall...
           </p>
         </div>
@@ -462,10 +453,12 @@ export function App() {
           }
           selectedTableId={selectedTableId}
           selectedGuestId={selectedGuestId}
-          searchQuery={searchQuery}
+          searchQuery=""
           venueEditMode={tableDragEnabled}
           onToggleTableDrag={() => setTableDragEnabled((v) => !v)}
           reducedMotion={reducedMotion}
+          snowMode={snowMode}
+          onCycleSnowMode={cycleSnowMode}
           onSelectTable={(tid) => {
             setSelectedGuestId(null);
             setSelectedTableId(tid);
@@ -480,8 +473,8 @@ export function App() {
         />
       </main>
 
-      {/* Whisper-Minimal Floating Top-Left Pill: Title + Compact Search */}
-      <div className="fixed top-3 left-3 z-30 flex items-center gap-2 rounded-full border border-[#C9A96E]/55 bg-[#FFFDF8]/90 backdrop-blur-md px-3.5 py-1.5 text-xs text-[#3B1822] shadow-md">
+      {/* Whisper-Minimal Floating Top-Left Pill: Title */}
+      <div className="frost-pill fixed top-3 left-3 z-30 flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-[#3B1822]">
         <MarigoldIcon className="w-4 h-4 text-[#B45309] shrink-0" />
         <span className="font-display text-base font-bold tracking-wide text-[#4A1221] whitespace-nowrap">
           {state.wedding_name}
@@ -489,40 +482,6 @@ export function App() {
         <span className="text-[11px] text-stone-600 tabular-nums whitespace-nowrap hidden sm:inline">
           · {confirmedCount}/{totalSeats} seats
         </span>
-
-        {showSearchInput || searchQuery ? (
-          <div className="relative flex items-center ml-1">
-            <Search className="w-3 h-3 text-stone-500 absolute left-2 pointer-events-none" />
-            <input
-              type="text"
-              autoFocus
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Find guest..."
-              className="w-36 rounded-full bg-amber-50/70 border border-[#C9A96E]/60 pl-6 pr-6 py-0.5 text-[11px] text-[#3B1822] placeholder:text-stone-400 focus:outline-none focus:border-[#7F1D3A]"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery("");
-                setShowSearchInput(false);
-              }}
-              className="absolute right-1.5 text-stone-500 hover:text-[#4A1221]"
-              aria-label="Close search"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setShowSearchInput(true)}
-            className="p-1 rounded-full hover:bg-amber-100/70 text-[#4A1221]/80 hover:text-[#4A1221] transition"
-            title="Find guest"
-          >
-            <Search className="w-3.5 h-3.5" />
-          </button>
-        )}
       </div>
 
       {/* Minimal Floating Top-Right Pill: Core Actions Only */}
@@ -532,7 +491,7 @@ export function App() {
             type="button"
             onClick={() => void handleUndoMove()}
             disabled={isBusy}
-            className="inline-flex items-center gap-1 rounded-full border border-[#C9A96E]/55 bg-[#FFFDF8]/92 backdrop-blur-md hover:bg-amber-50 px-3 py-1.5 text-xs font-semibold text-[#3B1822] shadow-md transition"
+            className="frost-pill inline-flex items-center gap-1 rounded-full hover:bg-amber-50/90 px-3 py-1.5 text-xs font-semibold text-[#3B1822] transition"
           >
             <Undo2 className="w-3.5 h-3.5" />
             Undo
@@ -550,7 +509,7 @@ export function App() {
           </button>
         )}
 
-        <div className="flex items-center gap-1 rounded-full border border-[#C9A96E]/55 bg-[#FFFDF8]/92 backdrop-blur-md p-1 shadow-md text-xs text-[#3B1822]">
+        <div className="frost-pill flex items-center gap-1 rounded-full p-1 text-xs text-[#3B1822]">
           <button
             type="button"
             onClick={() => setActiveMode("guests")}
@@ -645,7 +604,7 @@ export function App() {
             {showMoreMenu && (
               <div
                 onMouseLeave={() => setShowMoreMenu(false)}
-                className="absolute right-0 mt-2 w-52 rounded-xl border border-[#C9A96E]/60 bg-[#FFFDF8]/98 backdrop-blur-md p-1.5 shadow-2xl text-xs text-[#2D1E17] space-y-0.5"
+                className="frost-card absolute right-0 mt-2 w-52 rounded-xl p-1.5 text-xs text-[#2D1E17] space-y-0.5"
               >
                 <button
                   type="button"
@@ -707,18 +666,6 @@ export function App() {
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   Sign Out
-                </button>
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => {
-                    setShowMoreMenu(false);
-                    setShowClearSignoutConfirm(true);
-                  }}
-                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 hover:bg-rose-50 text-rose-800 font-semibold text-left"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Sign Out &amp; Clear DB Data
                 </button>
               </div>
             )}
@@ -823,6 +770,7 @@ export function App() {
 
       {showCopilot && (
         <AgentCopilotDrawer
+          weddingId={state.wedding_id}
           currentVersion={state.version ?? 1}
           onClose={() => setShowCopilot(false)}
           onStateUpdated={(next) => {
@@ -860,50 +808,6 @@ export function App() {
             await refreshState();
           }}
         />
-      )}
-
-      {showClearSignoutConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl border border-rose-300 bg-[#FAF5EB] text-[#2D1E17] shadow-2xl overflow-hidden">
-            <div className="bg-[#3D0F1C] px-5 py-3.5 text-amber-50 flex items-center justify-between">
-              <div className="flex items-center gap-2 font-display text-base font-bold text-amber-100">
-                <Trash2 className="w-4 h-4 text-rose-300" />
-                Sign Out &amp; Clear Database Data
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowClearSignoutConfirm(false)}
-                className="text-amber-200 hover:text-white"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-5 space-y-4 text-xs">
-              <p className="text-stone-700 leading-relaxed">
-                This will permanently delete all wedding guests, seating plans, delta history, and RSVP/QR pass records saved for the logged-in organizer in the database, then sign you out.
-              </p>
-              <div className="flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => setShowClearSignoutConfirm(false)}
-                  className="rounded-xl border border-stone-300 bg-white hover:bg-stone-50 px-4 py-2 font-semibold text-stone-700"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => void handleSignOutAndClearData()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white px-4 py-2 font-semibold disabled:opacity-50"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  {isBusy ? "Clearing..." : "Clear All DB Data & Sign Out"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
       )}
 
       {inviteToast && (

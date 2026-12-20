@@ -464,43 +464,22 @@ class AgentChatRequest(BaseModel):
     history: list[dict[str, str]] = Field(default_factory=list)
 
 
+class AgentSeatDiff(BaseModel):
+    """Structured seating change summary computed across an AI agent turn."""
+
+    added_count: int = 0
+    moved_count: int = 0
+    removed_count: int = 0
+    unchanged_count: int = 0
+    diffs: list[GuestMoveDiff] = Field(default_factory=list)
+
+
 class AgentChatResponse(BaseModel):
-    """Agent reply plus structured tool actions and resulting state."""
+    """Agent reply plus structured tool actions, seating diff, and resulting state."""
 
     reply: str
     used_bedrock: bool = False
     actions_taken: list[dict[str, Any]] = Field(default_factory=list)
+    seat_diff: Optional[AgentSeatDiff] = None
     state_version: int
     state: WeddingState
-
-
-class OtpRequestPayload(BaseModel):
-    """Request a 6-digit login verification code for an organizer Gmail/email."""
-
-    email: str = Field(min_length=3, max_length=254)
-
-
-class OtpRequestResponse(BaseModel):
-    """Outcome of dispatching an organizer verification code."""
-
-    sent: bool
-    email: str
-    delivery_transport: str
-    expires_in_seconds: int
-    test_mode_hint: Optional[str] = None
-
-
-class OtpVerifyPayload(BaseModel):
-    """Verify the 6-digit email OTP code and issue an organizer session JWT."""
-
-    email: str = Field(min_length=3, max_length=254)
-    code: str = Field(min_length=4, max_length=12)
-
-
-class OtpVerifyResponse(BaseModel):
-    """Authenticated organizer session token issued after OTP verification."""
-
-    authenticated: bool
-    access_token: str
-    expires_in_seconds: int
-    user: dict[str, Any]

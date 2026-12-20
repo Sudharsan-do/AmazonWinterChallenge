@@ -1,0 +1,14 @@
+{
+  "name": "shaadi-seating-solver",
+  "spa_fallback": "/index.html",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm install",
+    "build": "npm run build",
+    "output_directory": "dist",
+    "root_directory": "frontend"
+  }
+}

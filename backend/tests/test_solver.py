@@ -141,7 +141,7 @@ def test_wheelchair_consumes_two_seats_capacity_and_blocks_manual_overflow():
     assert infeasible_plan.solve_status == "INFEASIBLE"
     assert any("2 seats" in r for r in infeasible_plan.infeasibility_reasons)
 
-    # Now test valid 8-seat-unit plan + unrestricted manual move of a wheelchair guest (records warning, not blocked)
+    # Now test valid 8-seat-unit plan + blocked manual move of a wheelchair guest onto full table (WC = 2 seats)
     tables_m = _classify(_make_tables([
         ("TA", 4, 1, "warm"),
         ("TB", 4, 1, "warm"),
@@ -152,11 +152,11 @@ def test_wheelchair_consumes_two_seats_capacity_and_blocks_manual_overflow():
         Guest(guest_id="R2", name="Reg 2"),
         Guest(guest_id="R3", name="Reg 3"),
     ]
-    # Put W1 at TA (uses 2/4 seats); put R1, R2, R3 at TB (uses 3/4 seats -> overflow warning if W1 moves to TB)
+    # Put W1 at TA (uses 2/4 seats); put R1, R2, R3 at TB (3/4 seats) -> moving W1 (+2 seats = 5/4) must be blocked
     current = {"W1": "TA", "R1": "TB", "R2": "TB", "R3": "TB"}
     ok, viols, updated_m = validate_manual_move(guests_m, tables_m, current, "W1", "TB")
-    assert ok is True
-    assert updated_m["W1"] == "TB"
+    assert ok is False
+    assert updated_m["W1"] == "TA"
     assert any(v.code == "H1_CAPACITY" for v in viols)
 
 
@@ -266,31 +266,29 @@ def test_10_manual_modifications_validation():
     ]
     current = {"G1": "T_WARM", "G2": "T_WARM", "G3": "T_DRAUGHT", "G4": "T_WARM2"}
 
-    # 1. Moving G1 into T_DRAUGHT is permitted manually while recording H7_DRAUGHT warning
+    # 1. Moving draught-free G1 into T_DRAUGHT is ALLOWED manually (H7_DRAUGHT is advisory only)
     ok, viols, updated_draught = validate_manual_move(guests, tables, current, "G1", "T_DRAUGHT")
     assert ok is True
     assert updated_draught["G1"] == "T_DRAUGHT"
-    codes = {v.code for v in viols}
-    assert "H7_DRAUGHT" in codes
+    assert any(v.code == "H7_DRAUGHT" for v in viols)
 
-    # 2. Moving G1 away from group member G2 to draught-free T_WARM2 IS allowed under Tier 1,
-    # while lowering soft preference satisfaction
+    # 2. Moving G1 away from group member G2 to draught-free T_WARM2 is allowed (soft only) and lowers group score
     ok_split, viols_split, updated_split = validate_manual_move(guests, tables, current, "G1", "T_WARM2")
     assert ok_split is True
     assert viols_split == []
     _, _, _, _, _, metrics_split = evaluate_seating_plan(guests, tables, updated_split)
     assert metrics_split.groups_intact == 0
 
-    # 3. Moving G3 into T_WARM2 is permitted manually while recording H4_SEPARATION warning with G4
+    # 3. Moving G3 into T_WARM2 with G4 is ALLOWED manually (H4_SEPARATION is advisory only)
     ok2, viols2, updated2 = validate_manual_move(guests, tables, current, "G3", "T_WARM2")
     assert ok2 is True
     assert updated2["G3"] == "T_WARM2"
     assert any(v.code == "H4_SEPARATION" for v in viols2)
 
-    # 4. Moving G4 into T_WARM is permitted manually while recording H1_CAPACITY warning (WC + G1 = 3/3 seats)
+    # 4. Moving G4 into full T_WARM (G1=1 + G2 WC=2 => 3/3) is still BLOCKED (H1_CAPACITY)
     ok3, viols3, updated3 = validate_manual_move(guests, tables, current, "G4", "T_WARM")
-    assert ok3 is True
-    assert updated3["G4"] == "T_WARM"
+    assert ok3 is False
+    assert updated3["G4"] == "T_WARM2"
     assert any(v.code == "H1_CAPACITY" for v in viols3)
 
     # 5. Valid swap G3 <-> G4

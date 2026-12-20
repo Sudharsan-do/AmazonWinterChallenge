@@ -1,6 +1,7 @@
 import { getAuthHeaders } from "../auth/cognitoAuth";
 import type {
   AgentChatResponse,
+  AgentStreamEvent,
   AuthConfig,
   CreateWeddingRequest,
   CsvImportResponse,
@@ -10,8 +11,6 @@ import type {
   InvitationSendResponse,
   ManualMoveResult,
   Opening,
-  OtpRequestResponse,
-  OtpVerifyResponse,
   PublicRsvpInfoResponse,
   QrVerifyResponse,
   RsvpStatus,
@@ -164,18 +163,6 @@ export const api = {
 
   getAuthConfig: () => apiFetch<AuthConfig>("/api/auth/config"),
 
-  requestOrganizerOtp: (email: string) =>
-    apiFetch<OtpRequestResponse>("/api/auth/otp/request", {
-      method: "POST",
-      body: JSON.stringify({ email }),
-    }),
-
-  verifyOrganizerOtp: (email: string, code: string) =>
-    apiFetch<OtpVerifyResponse>("/api/auth/otp/verify", {
-      method: "POST",
-      body: JSON.stringify({ email, code }),
-    }),
-
   getAuthMe: () =>
     apiFetch<{
       user: { sub: string; email?: string | null; auth_mode: string };
@@ -243,4 +230,66 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ message, history }),
     }),
+
+  agentChatStream: async (
+    message: string,
+    history: Array<{ role: string; content: string }>,
+    onEvent: (ev: AgentStreamEvent) => void,
+    signal?: AbortSignal
+  ): Promise<void> => {
+    const res = await fetch(`${API_BASE}/api/agent/chat/stream`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeaders(),
+      },
+      body: JSON.stringify({ message, history }),
+      signal,
+    });
+    if (!res.ok || !res.body) {
+      let detail = `Agent stream failed (${res.status})`;
+      try {
+        const data = await res.json();
+        if (data?.detail) detail = String(data.detail);
+      } catch {
+        // ignore non-json error body
+      }
+      throw new Error(detail);
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split("\n\n");
+      buffer = parts.pop() ?? "";
+      for (const part of parts) {
+        for (const line of part.split("\n")) {
+          if (!line.startsWith("data: ")) continue;
+          const raw = line.slice(6).trim();
+          if (!raw) continue;
+          try {
+            onEvent(JSON.parse(raw) as AgentStreamEvent);
+          } catch {
+            // ignore malformed event chunk
+          }
+        }
+      }
+    }
+    // Flush trailing buffered event if stream closed without double newline
+    for (const line of buffer.split("\n")) {
+      if (!line.startsWith("data: ")) continue;
+      const raw = line.slice(6).trim();
+      if (!raw) continue;
+      try {
+        onEvent(JSON.parse(raw) as AgentStreamEvent);
+      } catch {
+        // ignore
+      }
+    }
+  },
 };

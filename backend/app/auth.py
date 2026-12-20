@@ -1,10 +1,6 @@
 from __future__ import annotations
 
-import hashlib
-import hmac
 import os
-import secrets
-import time
 from functools import lru_cache
 from typing import Optional
 
@@ -14,14 +10,10 @@ from jwt import PyJWKClient
 from pydantic import BaseModel
 
 
-OTP_TTL_SECONDS = 600
-ORGANIZER_TOKEN_TTL_SECONDS = 86400
-
-
 @lru_cache(maxsize=1)
 def get_app_signing_secret() -> str:
     """
-    Resolve HMAC signing key shared across QR passes and local organizer OTP JWTs:
+    Resolve HMAC signing key for authorization-only QR passes:
     1) QR_SIGNING_SECRET env var
     2) AWS Secrets Manager (when QR_SECRET_ARN is set)
     3) Local dev fallback key
@@ -42,81 +34,6 @@ def get_app_signing_secret() -> str:
             return val
 
     return "shaadi-local-dev-qr-auth-secret-change-in-prod"
-
-
-def is_local_static_otp_mode() -> bool:
-    """Use static test OTP '000000' only in local dev when no SES/SMTP transport is active."""
-    if is_cognito_enabled():
-        return False
-    has_ses = bool(os.environ.get("SES_SENDER_EMAIL", "").strip())
-    has_smtp = bool(os.environ.get("SMTP_HOST", "").strip())
-    return not (has_ses or has_smtp)
-
-
-def normalize_email(email: str) -> str:
-    return email.strip().lower()
-
-
-def generate_otp_for_email() -> tuple[str, bool]:
-    """Return (6-digit code, is_static_local_test)."""
-    if is_local_static_otp_mode():
-        static_code = os.environ.get("LOCAL_STATIC_OTP", "000000").strip() or "000000"
-        return static_code, True
-    return f"{secrets.randbelow(1_000_000):06d}", False
-
-
-def hash_otp_code(code: str, salt: str) -> str:
-    return hashlib.pbkdf2_hmac(
-        "sha256",
-        code.strip().encode("utf-8"),
-        salt.encode("utf-8"),
-        100_000,
-    ).hex()
-
-
-def verify_otp_hash(code: str, salt: str, expected_hash: str) -> bool:
-    candidate = hash_otp_code(code, salt)
-    return hmac.compare_digest(candidate, expected_hash)
-
-
-def issue_organizer_otp_jwt(email: str) -> tuple[str, int]:
-    """Sign an HS256 organizer session JWT after OTP verification."""
-    norm_email = normalize_email(email)
-    now = int(time.time())
-    exp = now + ORGANIZER_TOKEN_TTL_SECONDS
-    sub_hash = hashlib.sha256(norm_email.encode("utf-8")).hexdigest()[:16]
-    payload = {
-        "typ": "organizer_otp",
-        "sub": f"otp:{sub_hash}",
-        "email": norm_email,
-        "iat": now,
-        "exp": exp,
-    }
-    token = jwt.encode(payload, get_app_signing_secret(), algorithm="HS256")
-    return token, ORGANIZER_TOKEN_TTL_SECONDS
-
-
-def verify_organizer_otp_jwt(token: str) -> AuthUser:
-    """Validate an organizer Email-OTP session JWT."""
-    try:
-        claims = jwt.decode(token, get_app_signing_secret(), algorithms=["HS256"])
-        if claims.get("typ") != "organizer_otp":
-            raise jwt.InvalidTokenError("Unsupported session token type")
-        sub = str(claims.get("sub") or "").strip()
-        email = str(claims.get("email") or "").strip()
-        if not sub or not email:
-            raise jwt.InvalidTokenError("Missing sub/email claim")
-        return AuthUser(
-            sub=sub,
-            email=email,
-            is_authenticated=True,
-            auth_mode="email_otp",
-        )
-    except Exception as exc:
-        raise HTTPException(
-            status_code=401,
-            detail=f"Invalid or expired organizer session: {exc}",
-        ) from exc
 
 
 class AuthUser(BaseModel):
@@ -244,7 +161,7 @@ def get_current_user(
         token = authorization.split(" ", 1)[1].strip()
         return verify_cognito_token(token)
 
-    # 3. Local dev / Email-OTP JWT or test fallback
+    # 3. Local dev / test fallback when Cognito is not configured
     if authorization and authorization.lower().startswith("bearer "):
         raw_tok = authorization.split(" ", 1)[1].strip()
         if raw_tok.startswith("local:"):
@@ -253,7 +170,10 @@ def get_current_user(
                 is_authenticated=True,
                 auth_mode="local",
             )
-        return verify_organizer_otp_jwt(raw_tok)
+        raise HTTPException(
+            status_code=401,
+            detail="Cognito authentication is required for Bearer tokens.",
+        )
 
     sub = (x_local_user or "").strip() or "local-user"
     return AuthUser(

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import json
 import os
 import smtplib
@@ -7,6 +8,7 @@ from datetime import datetime, timezone
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from functools import lru_cache
 from typing import Any, Optional
 from urllib.parse import quote
 
@@ -48,6 +50,83 @@ def resolve_effective_recipient(guest: Guest) -> Optional[str]:
     return email
 
 
+@lru_cache(maxsize=1)
+def _generate_invite_header_png() -> bytes:
+    """
+    Generate a lightweight parchment-themed traditional Indian wedding header banner
+    (banana-leaf corners + hanging brass diyas) so Gmail renders the visual inline
+    without relying on <svg> (which Gmail strips).
+    """
+    from PIL import Image, ImageDraw
+
+    w, h = 560, 96
+    parchment = (245, 236, 216)
+    img = Image.new("RGB", (w, h), parchment)
+    draw = ImageDraw.Draw(img)
+
+    # Subtle arch tint at top
+    draw.pieslice([40, -70, w - 40, 92], 0, 180, fill=(239, 226, 198))
+
+    # Banana-leaf corner fronds (left & right)
+    leaf_dark = (62, 92, 27)
+    leaf_light = (92, 130, 42)
+    vein = (128, 166, 70)
+    for sign in (-1, 1):
+        cx = 0 if sign == -1 else w
+        # Main frond polygon
+        pts1 = [
+            (cx, 0),
+            (cx + sign * 128, 0),
+            (cx + sign * 92, 46),
+            (cx + sign * 42, 74),
+            (cx, 82),
+        ]
+        draw.polygon(pts1, fill=leaf_dark)
+        pts2 = [
+            (cx, 0),
+            (cx + sign * 102, 0),
+            (cx + sign * 70, 34),
+            (cx + sign * 24, 54),
+            (cx, 60),
+        ]
+        draw.polygon(pts2, fill=leaf_light)
+        draw.line([(cx, 4), (cx + sign * 86, 40)], fill=vein, width=2)
+        draw.line([(cx + sign * 24, 16), (cx + sign * 48, 48)], fill=vein, width=1)
+        draw.line([(cx + sign * 46, 22), (cx + sign * 72, 42)], fill=vein, width=1)
+
+    # Garland arc + hanging brass diyas
+    gold = (196, 146, 54)
+    bowl = (154, 88, 24)
+    flame_outer = (234, 118, 28)
+    flame_inner = (253, 224, 71)
+    draw.arc([78, -58, w - 78, 72], 12, 168, fill=gold, width=2)
+
+    diya_xs = [125, 176, 228, 280, 332, 384, 435]
+    for dx in diya_xs:
+        norm = (dx - 280) / 170.0
+        string_y = int(42 - 14 * (norm * norm))
+        top_y = max(6, int(18 - 10 * (norm * norm)))
+        draw.line([(dx, top_y), (dx, string_y)], fill=gold, width=2)
+        # Diya bowl
+        draw.chord([dx - 11, string_y, dx + 11, string_y + 12], 0, 180, fill=bowl)
+        # Diya flame
+        draw.polygon(
+            [(dx, string_y - 8), (dx - 4, string_y + 1), (dx + 4, string_y + 1)],
+            fill=flame_outer,
+        )
+        draw.ellipse([dx - 2, string_y - 4, dx + 2, string_y + 1], fill=flame_inner)
+
+    # Small maroon ornamental diya/lotus emblem in center
+    maroon = (90, 36, 27)
+    draw.ellipse([273, 66, 287, 80], outline=gold, width=2, fill=maroon)
+    draw.line([(230, 73), (266, 73)], fill=gold, width=1)
+    draw.line([(294, 73), (330, 73)], fill=gold, width=1)
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def build_invitation_mime(
     state: WeddingState,
     guest: Guest,
@@ -56,99 +135,156 @@ def build_invitation_mime(
     qr_token: str,
 ) -> MIMEMultipart:
     """
-    Build a rich, responsive HTML wedding invitation containing:
+    Build a traditional parchment-style Indian wedding HTML invitation containing:
     - Accept (`confirmed`) & Decline (`declined`) RSVP links backed by the guest's DB token
-    - Embedded scannable QR entry pass (`cid:qr-pass`, auth-only)
+    - Inline-embedded scannable QR entry pass (`cid:qr-pass`, auth-only) + header banner
+      structured as multipart/alternative -> [text/plain, multipart/related -> [text/html, images]]
+      so Gmail renders images inline rather than as downloadable attachments.
     """
     app_url = get_public_app_url()
     encoded_tok = quote(qr_token, safe="")
+    pass_url = f"{app_url}/?rsvp_token={encoded_tok}"
     accept_url = f"{app_url}/?rsvp_token={encoded_tok}&choice=confirmed"
     decline_url = f"{app_url}/?rsvp_token={encoded_tok}&choice=declined"
 
-    msg = MIMEMultipart("related")
-    msg["Subject"] = f"You're Invited: {state.wedding_name} — RSVP & Entry Pass"
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = f"Wedding Reception Invitation & Entry Pass — {state.wedding_name}"
     msg["From"] = sender_email
     msg["To"] = recipient_email
 
-    couple = state.couple_names or state.wedding_name
-    date_line = f"📅 <strong>{state.event_date}</strong>" if state.event_date else ""
-    group_line = f" · {guest.group}" if guest.group else ""
+    title = state.wedding_name
+    subtitle = (
+        state.couple_names
+        if state.couple_names and state.couple_names != state.wedding_name
+        else ""
+    )
+    group_val = guest.group or "Invited Guest"
+    date_row = (
+        f'<div style="margin-top:4px; font-size:13px; color:#4A3528;">{state.event_date}</div>'
+        if state.event_date
+        else ""
+    )
 
     html_body = f"""<!DOCTYPE html>
 <html>
   <head><meta charset="utf-8" /></head>
-  <body style="margin:0; padding:24px; background-color:#0D1829; font-family: Georgia, 'Times New Roman', serif; color:#2D1E17;">
+  <body style="margin:0; padding:24px 10px; background-color:#EAE0CC; font-family: Georgia, 'Times New Roman', serif; color:#3B281E;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
       <tr>
         <td align="center">
-          <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="max-width:560px; width:100%; background:#FAF5EB; border:2px solid #C9A96E; border-radius:18px; overflow:hidden; box-shadow:0 18px 40px rgba(0,0,0,0.35);">
-            <!-- Royal Header -->
+          <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="max-width:560px; width:100%; background-color:#F5ECD8; border:2px solid #C49236; border-radius:8px; overflow:hidden;">
+            <!-- Traditional Diya & Banana-Leaf Arch Header -->
             <tr>
-              <td style="background:linear-gradient(135deg,#3D0F1C,#61182C); padding:28px 24px; text-align:center; border-bottom:2px solid #C9A96E;">
-                <div style="font-size:11px; letter-spacing:3px; text-transform:uppercase; color:#FCD34D; font-family:sans-serif; margin-bottom:6px;">
-                  ✦ Winter Wedding Reception Invitation ✦
-                </div>
-                <h1 style="margin:0; font-size:28px; color:#FEF3C7; font-weight:bold;">
-                  {couple}
-                </h1>
-                <div style="margin-top:8px; font-size:13px; color:#FDE68A; font-family:sans-serif;">
-                  {state.wedding_name}
-                </div>
+              <td style="padding:0; line-height:0; background-color:#F5ECD8;">
+                <img src="cid:invite-header" alt="Wedding Reception Invitation" width="560" style="display:block; width:100%; height:auto;" />
               </td>
             </tr>
 
-            <!-- Body -->
+            <!-- Main Parchment Card -->
             <tr>
-              <td style="padding:28px 28px 18px 28px; background:#FFFDF8;">
-                <p style="margin:0 0 12px 0; font-size:17px; color:#3D0F1C;">
-                  Namaste <strong>{guest.name}</strong>,
-                </p>
-                <p style="margin:0 0 16px 0; font-size:14px; line-height:1.65; color:#44403C; font-family:sans-serif;">
-                  We warmly invite you to join us in celebrating <strong>{couple}</strong>!
-                  {f"<br/>{date_line}" if date_line else ""}
-                </p>
-
-                <!-- RSVP Acceptance Card -->
-                <div style="background:#FAF5EB; border:1px solid #E5D4B3; border-radius:14px; padding:18px; text-align:center; margin:18px 0;">
-                  <div style="font-size:12px; font-family:sans-serif; color:#78716C; text-transform:uppercase; letter-spacing:1.2px; margin-bottom:12px;">
-                    Kindly Confirm Your Attendance
-                  </div>
-                  <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto;">
-                    <tr>
-                      <td style="padding:0 6px;">
-                        <a href="{accept_url}" style="display:inline-block; background:#047857; color:#FFFFFF; text-decoration:none; font-family:sans-serif; font-size:13px; font-weight:bold; padding:11px 20px; border-radius:10px;">
-                          ✓ Yes, I Will Attend
-                        </a>
-                      </td>
-                      <td style="padding:0 6px;">
-                        <a href="{decline_url}" style="display:inline-block; background:#FFF1F2; color:#881337; border:1px solid #FDA4AF; text-decoration:none; font-family:sans-serif; font-size:13px; font-weight:bold; padding:10px 18px; border-radius:10px;">
-                          ✕ Regretfully Decline
-                        </a>
-                      </td>
-                    </tr>
-                  </table>
-                  <div style="margin-top:10px; font-size:11px; font-family:sans-serif; color:#78716C;">
-                    Status remains <strong>Pending</strong> until you respond.
-                  </div>
+              <td style="padding:8px 28px 26px 28px; text-align:center;">
+                <div style="font-family:Arial, Helvetica, sans-serif; font-size:11px; letter-spacing:2.2px; text-transform:uppercase; color:#6E4726; margin-bottom:10px;">
+                  Please Join Us For The Celebration Of
                 </div>
 
-                <!-- QR Pass Section -->
-                <div style="text-align:center; margin:20px 0 8px 0; padding-top:16px; border-top:1px dashed #D6C3A1;">
-                  <div style="font-size:12px; font-family:sans-serif; font-weight:bold; color:#4A1221; margin-bottom:8px;">
-                    Your Personal Venue Entry QR Pass
-                  </div>
-                  <img src="cid:qr-pass" alt="Guest Entry QR Pass" style="width:190px; height:190px; border:2px solid #C9A96E; border-radius:12px; background:#FFFDF8; padding:6px;" />
-                  <p style="margin:10px 0 0 0; font-size:11px; font-family:sans-serif; color:#78716C;">
-                    Present this QR pass at the entrance scanner upon arrival to verify your guest entry &amp; confirm check-in.
-                  </p>
+                <h1 style="margin:0; font-size:28px; line-height:1.22; color:#3E5C1B; font-weight:bold; font-style:italic;">
+                  {title}
+                </h1>
+                {f'<div style="margin-top:6px; font-size:15px; color:#5A241B; font-weight:bold;">{subtitle}</div>' if subtitle else ""}
+
+                <div style="margin:18px auto 14px auto; width:72%; border-top:1px solid #C9A96E;"></div>
+
+                <p style="margin:0 0 18px 0; font-size:16px; line-height:1.5; color:#3B281E;">
+                  Dear <strong>{guest.name}</strong>, we look forward to welcoming you.
+                </p>
+
+                <!-- Traditional Two-Column :: Details :: Block -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:20px; border-top:1px solid #DFCCA8; border-bottom:1px solid #DFCCA8; background-color:#FAF3E3;">
+                  <tr>
+                    <td width="50%" valign="top" style="padding:14px 12px; text-align:center; border-right:1px solid #DFCCA8;">
+                      <div style="font-size:12px; letter-spacing:1.4px; color:#5A241B; font-weight:bold;">
+                        :: GUEST DETAILS ::
+                      </div>
+                      <div style="margin-top:6px; font-size:13px; color:#3B281E;">
+                        <strong>{guest.name}</strong>
+                      </div>
+                      <div style="margin-top:3px; font-family:Arial, Helvetica, sans-serif; font-size:12px; color:#6E4726;">
+                        {group_val}
+                      </div>
+                    </td>
+                    <td width="50%" valign="top" style="padding:14px 12px; text-align:center;">
+                      <div style="font-size:12px; letter-spacing:1.4px; color:#5A241B; font-weight:bold;">
+                        :: RECEPTION ::
+                      </div>
+                      <div style="margin-top:6px; font-size:13px; color:#3B281E;">
+                        Guest ID: <strong>{guest.guest_id}</strong>
+                      </div>
+                      {date_row or '<div style="margin-top:3px; font-family:Arial, Helvetica, sans-serif; font-size:12px; color:#6E4726;">Personal Entry Pass Below</div>'}
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- :: RSVP :: Section -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#FBF6EA; border:1px solid #D5BA87; border-radius:6px; margin-bottom:22px;">
+                  <tr>
+                    <td style="padding:16px 14px; text-align:center;">
+                      <div style="font-size:12px; letter-spacing:1.5px; color:#5A241B; font-weight:bold; margin-bottom:12px;">
+                        :: KINDLY CONFIRM YOUR ATTENDANCE ::
+                      </div>
+                      <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto;">
+                        <tr>
+                          <td style="padding:0 6px;">
+                            <a href="{accept_url}" style="display:inline-block; background-color:#3E5C1B; color:#FFFDF9; text-decoration:none; font-family:Arial, Helvetica, sans-serif; font-size:13px; font-weight:bold; padding:11px 20px; border-radius:5px;">
+                              Yes, I Will Attend
+                            </a>
+                          </td>
+                          <td style="padding:0 6px;">
+                            <a href="{decline_url}" style="display:inline-block; background-color:#FFFDF9; color:#7A2323; border:1px solid #C48A8A; text-decoration:none; font-family:Arial, Helvetica, sans-serif; font-size:13px; font-weight:bold; padding:10px 18px; border-radius:5px;">
+                              Regretfully Decline
+                            </a>
+                          </td>
+                        </tr>
+                      </table>
+                      <div style="margin-top:9px; font-family:Arial, Helvetica, sans-serif; font-size:11px; color:#6E5A47;">
+                        You may update your RSVP anytime using the links above.
+                      </div>
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- :: ENTRY QR PASS :: -->
+                <div style="font-size:12px; letter-spacing:1.5px; color:#5A241B; font-weight:bold; margin-bottom:10px;">
+                  :: VENUE ENTRANCE QR PASS ::
                 </div>
+                <img src="cid:qr-pass" alt="Guest Entry QR Pass" width="184" height="184" style="display:block; margin:0 auto; width:184px; height:184px; border:2px solid #C49236; border-radius:6px; background:#FFFFFF; padding:6px;" />
+                <div style="margin-top:10px; font-family:Arial, Helvetica, sans-serif; font-size:12px;">
+                  <a href="{pass_url}" style="color:#5A241B; text-decoration:underline; font-weight:bold;">
+                    Open Entry Pass in Browser
+                  </a>
+                </div>
+
+                <!-- Clear Gate Instructions -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:16px; background-color:#FAF3E3; border:1px solid #DFCCA8; border-radius:6px; text-align:left;">
+                  <tr>
+                    <td style="padding:14px 18px; font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:1.55; color:#3B281E;">
+                      <div style="font-weight:bold; color:#5A241B; margin-bottom:6px; text-align:center;">
+                        How to use your QR code at the venue entrance
+                      </div>
+                      <ol style="margin:0; padding-left:18px;">
+                        <li style="margin-bottom:4px;">Tap <strong>Yes, I Will Attend</strong> above before arriving so your seat is reserved.</li>
+                        <li style="margin-bottom:4px;">Keep this email open on your phone at the reception gate (or tap <strong>Open Entry Pass in Browser</strong>).</li>
+                        <li>Present this QR code to the host scanner at the entrance to verify your pass and view your assigned table.</li>
+                      </ol>
+                    </td>
+                  </tr>
+                </table>
               </td>
             </tr>
 
             <!-- Footer -->
             <tr>
-              <td style="background:#F3E9D6; padding:14px 24px; text-align:center; font-size:11px; font-family:sans-serif; color:#6B5B4D; border-top:1px solid #E5D4B3;">
-                Guest ID: <strong>{guest.guest_id}</strong>{group_line}
+              <td style="background-color:#EDE0C4; padding:12px 24px; text-align:center; font-family:Arial, Helvetica, sans-serif; font-size:11px; color:#5A4432; border-top:1px solid #C9A96E;">
+                Warm regards · {title} · Guest ID: <strong>{guest.guest_id}</strong>
               </td>
             </tr>
           </table>
@@ -158,23 +294,39 @@ def build_invitation_mime(
   </body>
 </html>"""
 
-    alt = MIMEMultipart("alternative")
-    alt.attach(
+    msg.attach(
         MIMEText(
-            f"Namaste {guest.name}, you are invited to {state.wedding_name} ({couple}).\n"
+            f"Please join us for {title}\n\n"
+            f"Dear {guest.name},\n"
             f"Confirm attendance: {accept_url}\n"
-            f"Decline: {decline_url}\n"
-            f"Present the attached QR pass at the venue entrance (Guest ID: {guest.guest_id}).",
+            f"Decline: {decline_url}\n\n"
+            f"Open your venue entrance QR pass: {pass_url}\n"
+            f"How to use at the entrance:\n"
+            f"1. Tap the attendance link above to confirm your RSVP.\n"
+            f"2. Keep this email or the pass link open on your phone at the venue.\n"
+            f"3. Show the QR code to the host scanner at the reception entrance.\n"
+            f"Guest ID: {guest.guest_id} | Group: {group_val}\n",
             "plain",
+            "utf-8",
         )
     )
-    alt.attach(MIMEText(html_body, "html"))
-    msg.attach(alt)
+
+    related = MIMEMultipart("related")
+    related.attach(MIMEText(html_body, "html", "utf-8"))
+
+    header_img = MIMEImage(_generate_invite_header_png(), _subtype="png")
+    header_img.add_header("Content-ID", "<invite-header>")
+    header_img.add_header("X-Attachment-Id", "invite-header")
+    header_img.add_header("Content-Disposition", "inline")
+    related.attach(header_img)
 
     qr_img = MIMEImage(generate_qr_png_bytes(qr_token), _subtype="png")
     qr_img.add_header("Content-ID", "<qr-pass>")
-    qr_img.add_header("Content-Disposition", "inline", filename=f"{guest.guest_id}_pass.png")
-    msg.attach(qr_img)
+    qr_img.add_header("X-Attachment-Id", "qr-pass")
+    qr_img.add_header("Content-Disposition", "inline")
+    related.attach(qr_img)
+
+    msg.attach(related)
     return msg
 
 
@@ -456,46 +608,3 @@ def process_sqs_invite_event(event: dict[str, Any], store: StateStoreProtocol) -
             )
         processed += 1
     return {"processed": processed}
-
-
-def send_organizer_otp_email(recipient_email: str, code: str) -> str:
-    """
-    Send a 6-digit organizer login OTP to recipient_email via SES or SMTP,
-    or report 'local_test' when running offline without mail credentials.
-    """
-    ses_sender = os.environ.get("SES_SENDER_EMAIL", "").strip()
-    smtp_host = os.environ.get("SMTP_HOST", "").strip()
-    smtp_sender = os.environ.get("SMTP_USER", "").strip() or ses_sender
-
-    if not ses_sender and not (smtp_host and smtp_sender):
-        return "local_test"
-
-    sender = ses_sender or smtp_sender
-    msg = MIMEMultipart("alternative")
-    msg["Subject"] = "Shaadi Seating Solver — Organizer Verification Code"
-    msg["From"] = sender
-    msg["To"] = recipient_email
-    msg.attach(
-        MIMEText(
-            f"Your Shaadi Seating Solver verification code is: {code}\n"
-            "This code expires in 10 minutes.",
-            "plain",
-        )
-    )
-    msg.attach(
-        MIMEText(
-            f"""<div style="font-family:sans-serif;max-width:460px;margin:auto;padding:24px;border:1px solid #C9A96E;border-radius:14px;background:#FAF5EB;color:#2D1E17;">
-              <h2 style="margin:0 0 8px 0;color:#4A1221;">Shaadi Seating Solver</h2>
-              <p style="font-size:13px;color:#44403C;">Use this verification code to sign in as the reception organizer:</p>
-              <div style="margin:16px 0;padding:14px;text-align:center;font-size:28px;font-weight:bold;letter-spacing:6px;background:#FFFDF8;border:2px solid #C9A96E;border-radius:10px;color:#3D0F1C;">{code}</div>
-              <p style="font-size:11px;color:#78716C;">Valid for 10 minutes. Ignore if you did not request this login.</p>
-            </div>""",
-            "html",
-        )
-    )
-
-    if ses_sender:
-        _send_via_ses(msg, ses_sender, recipient_email)
-        return "ses"
-    _send_via_smtp(msg, smtp_sender, recipient_email)
-    return "smtp"

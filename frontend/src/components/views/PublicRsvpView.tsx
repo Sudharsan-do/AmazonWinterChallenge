@@ -3,6 +3,7 @@ import { CheckCircle2, Sparkles, XCircle } from "lucide-react";
 import { api } from "../../api/client";
 import type { PublicRsvpInfoResponse } from "../../types/wedding";
 import { MarigoldIcon } from "../common/Icons";
+import { WinterSnowfall } from "../common/WinterSnowfall";
 
 interface PublicRsvpViewProps {
   token: string;
@@ -53,8 +54,9 @@ export const PublicRsvpView: React.FC<PublicRsvpViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#0D1829] text-[#2D1E17] flex items-center justify-center p-4">
-      <div className="w-full max-w-lg rounded-2xl border-2 border-[#C9A96E] bg-[#FAF5EB] shadow-2xl overflow-hidden">
+    <div className="relative min-h-screen bg-[#0D1829] text-[#2D1E17] flex items-center justify-center p-4 overflow-hidden">
+      <WinterSnowfall mode="flurry" showAtmosphere />
+      <div className="relative z-10 w-full max-w-lg rounded-2xl border-2 border-[#C9A96E] bg-[#FAF5EB]/96 backdrop-blur-md shadow-[0_24px_60px_rgba(4,10,22,0.58)] overflow-hidden">
         <div className="bg-[#3D0F1C] px-6 py-5 text-center text-amber-50 border-b border-[#C9A96E]/60">
           <div className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-amber-300">
             <MarigoldIcon className="w-4 h-4" />

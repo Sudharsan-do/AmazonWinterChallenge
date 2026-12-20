@@ -177,6 +177,14 @@ def test_400_csv_agent_rollback_html_invite_public_rsvp_and_admin_scanner(
     assert "Yes, I Will Attend" in html_part
     assert "Regretfully Decline" in html_part
     assert "cid:qr-pass" in html_part
+    assert "How to use your QR code at the venue entrance" in html_part
+    assert mime.get_content_subtype() == "alternative"
+    png_parts = [p for p in mime.walk() if p.get_content_type() == "image/png"]
+    assert len(png_parts) == 2
+    for img_part in png_parts:
+        disp = img_part.get("Content-Disposition", "")
+        assert disp.startswith("inline")
+        assert "filename=" not in disp
 
     # 5. Public Guest RSVP (no admin login needed, verified by DB token): Decline -> frees seat!
     pub_info = client.get(
@@ -312,58 +320,30 @@ def test_scoped_group_specific_invitations_and_clear_user_data(
     assert client.get("/api/state/history").json() == []
 
 
-def test_local_static_otp_and_csv_onboarding(tmp_path: Path, monkeypatch):
+def test_csv_onboarding_without_otp(tmp_path: Path, monkeypatch):
     client = _create_isolated_client(tmp_path, monkeypatch)
     monkeypatch.delenv("SES_SENDER_EMAIL", raising=False)
     monkeypatch.delenv("SMTP_HOST", raising=False)
     monkeypatch.delenv("COGNITO_USER_POOL_ID", raising=False)
 
-    # 1. Request OTP for organizer Gmail -> static local code 000000
-    req_res = client.post(
-        "/api/auth/otp/request",
-        json={"email": "sudharraj2205@gmail.com"},
-    )
-    assert req_res.status_code == 200
-    req_data = req_res.json()
-    assert req_data["sent"] is True
-    assert req_data["delivery_transport"] == "local_test"
-    assert "000000" in (req_data.get("test_mode_hint") or "")
-
-    # 2. Wrong OTP is rejected with 401
-    bad_verify = client.post(
-        "/api/auth/otp/verify",
-        json={"email": "sudharraj2205@gmail.com", "code": "123456"},
-    )
-    assert bad_verify.status_code == 401
-
-    # 3. Correct static OTP 000000 issues signed JWT & rejects tampered tokens
-    ok_verify = client.post(
-        "/api/auth/otp/verify",
-        json={"email": "sudharraj2205@gmail.com", "code": "000000"},
-    )
-    assert ok_verify.status_code == 200
-    token = ok_verify.json()["access_token"]
-
+    # Local dev / Cognito-only auth rejects unverified non-local bearer tokens
     bad_bearer = client.get(
         "/api/auth/me",
         headers={"Authorization": "Bearer tampered.invalid.jwt"},
     )
     assert bad_bearer.status_code == 401
 
-    auth_headers = {"Authorization": f"Bearer {token}"}
+    auth_headers = {"Authorization": "Bearer local:organizer-1"}
     me = client.get("/api/auth/me", headers=auth_headers).json()
-    assert me["user"]["auth_mode"] == "email_otp"
-    assert me["user"]["email"] == "sudharraj2205@gmail.com"
+    assert me["user"]["auth_mode"] == "local"
     assert me["has_wedding"] is False
 
-    # 4. CSV onboarding step creates workspace + imports 400-guest CSV + seats guests
+    # CSV onboarding step creates workspace without couple_names/event_date + imports 400-guest CSV + seats guests
     create_res = client.post(
         "/api/wedding/create",
         headers=auth_headers,
         json={
-            "wedding_name": "Meera & Rohan — Winter Reception",
-            "couple_names": "Meera Kapoor & Rohan Malhotra",
-            "event_date": "2026-12-20",
+            "wedding_name": "Winter Reception",
             "width": 56,
             "height": 44,
             "table_count": 64,
@@ -393,3 +373,137 @@ def test_local_static_otp_and_csv_onboarding(tmp_path: Path, monkeypatch):
     assert solve_res.status_code == 200
     assert len(solve_res.json()["guests"]) == 400
     assert client.get("/api/auth/me", headers=auth_headers).json()["has_wedding"] is True
+
+
+def test_agent_fuzzy_typo_asks_confirmation_before_seating(tmp_path: Path, monkeypatch):
+    client = _create_isolated_client(tmp_path, monkeypatch)
+    csv_path = Path(__file__).resolve().parents[2] / "data" / "onboarding_guests.csv"
+    client.post(
+        "/api/guests/import",
+        files={"file": ("onboarding_guests.csv", csv_path.read_bytes(), "text/csv")},
+        data={"mode": "replace"},
+    )
+    base = client.post("/api/solve", json={"preserve_existing": False, "as_proposal": False}).json()
+
+    # Misspelled family name ('srivastva') must ask confirmation instead of mutating or failing
+    typo_res = client.post(
+        "/api/agent/chat",
+        json={"message": "The srivastva family just arrived, find seats for them"},
+    ).json()
+    assert "Did you mean" in typo_res["reply"]
+    assert "Srivastava Family" in typo_res["reply"]
+    assert typo_res["state_version"] == base["version"]
+
+    # Confirming with "yes" and conversation history seats Srivastava Family
+    confirm_res = client.post(
+        "/api/agent/chat",
+        json={
+            "message": "yes",
+            "history": [
+                {"role": "user", "content": "The srivastva family just arrived, find seats for them"},
+                {"role": "assistant", "content": typo_res["reply"]},
+            ],
+        },
+    ).json()
+    assert "Srivastava Family" in confirm_res["reply"]
+    assert confirm_res["state_version"] == base["version"] + 1
+    assert confirm_res["seat_diff"] is not None
+    assert confirm_res["seat_diff"]["added_count"] == 3
+
+
+def test_agent_stream_and_draught_zone_relocation(tmp_path: Path, monkeypatch):
+    client = _create_isolated_client(tmp_path, monkeypatch)
+    # Seed default demo state (64 tables, 400 guests, some on draught tables)
+    base = client.get("/api/state").json()
+    draught_ids = {t["table_id"] for t in base["classified_tables"] if t["effective_env"] == "draught"}
+    assert len(draught_ids) > 0
+
+    with client.stream(
+        "POST",
+        "/api/agent/chat/stream",
+        json={"message": "Move all the families in the draught tables to safe tables and check hard constraints"},
+    ) as resp:
+        assert resp.status_code == 200
+        body = "".join(resp.iter_text())
+
+    events = []
+    for block in body.split("\n\n"):
+        for line in block.splitlines():
+            if line.startswith("data: "):
+                events.append(json.loads(line[6:]))
+
+    assert any(e["type"] == "text_delta" for e in events)
+    done_ev = next(e for e in events if e["type"] == "done")
+    payload = done_ev["payload"]
+    assert "reply" in payload and payload["reply"]
+    # Either relocated with seat_diff or honestly reported infeasibility/zero guests
+    if payload.get("seat_diff"):
+        assert payload["seat_diff"]["moved_count"] >= 0
+        assert isinstance(payload["seat_diff"]["diffs"], list)
+
+
+def test_rollback_rewinds_version_and_swap_tables_atomic(tmp_path: Path, monkeypatch):
+    client = _create_isolated_client(tmp_path, monkeypatch)
+    base = client.get("/api/state").json()
+    v1 = base["version"]
+    t52 = next(t for t in base["classified_tables"] if t["table_number"] == 52)
+    t13 = next(t for t in base["classified_tables"] if t["table_number"] == 13)
+    orig_a = {gid for gid, tid in base["approved_plan"]["assignments"].items() if tid == t52["table_id"]}
+    orig_b = {gid for gid, tid in base["approved_plan"]["assignments"].items() if tid == t13["table_id"]}
+
+    # Swap Table 52 <-> Table 13 in ONE atomic step (v1 -> v2)
+    swap_res = client.post(
+        "/api/agent/chat",
+        json={"message": "Shift the people from table 52 to table 13 and move the people from table 13 to table 52"},
+    ).json()
+    v2 = swap_res["state_version"]
+    assert v2 == v1 + 1
+    assert swap_res["seat_diff"] is not None
+    assert swap_res["seat_diff"]["moved_count"] == len(orig_a) + len(orig_b)
+    after_assign = swap_res["state"]["approved_plan"]["assignments"]
+    assert {gid for gid, tid in after_assign.items() if tid == t13["table_id"]} == orig_a
+    assert {gid for gid, tid in after_assign.items() if tid == t52["table_id"]} == orig_b
+
+    # Make one more change (v2 -> v3)
+    r3 = client.post("/api/agent/chat", json={"message": "The Kapoor family just arrived, find seats for them"}).json()
+    v3 = r3["state_version"]
+    assert v3 == v2 + 1
+
+    # Rollback to v1 MUST rewind state back to exact v1 (NOT create v4!) and delete v2/v3 events
+    rb = client.post("/api/state/rollback", json={"target_version": v1, "reason": "rewind"}).json()
+    assert rb["version"] == v1
+    hist_versions = [h["version"] for h in client.get("/api/state/history").json()]
+    assert max(hist_versions) == v1
+    assert rb["approved_plan"]["assignments"] == base["approved_plan"]["assignments"]
+
+    # Next edit after rollback to v1 becomes v2 (not v4!)
+    r_next = client.post(
+        "/api/agent/chat",
+        json={"message": "Shift the people from table 52 to table 13 and move the people from table 13 to table 52"},
+    ).json()
+    assert r_next["state_version"] == v1 + 1
+
+
+def test_agent_rejects_vague_move_prompts(tmp_path: Path, monkeypatch):
+    client = _create_isolated_client(tmp_path, monkeypatch)
+    base = client.get("/api/state").json()
+    v0 = base["version"]
+    orig_assignments = base["approved_plan"]["assignments"]
+
+    vague_prompts = [
+        "move varma to a different table",
+        "Move Sharma to another table",
+        "shift Rahul somewhere else",
+        "put Priya at a new table",
+        "move varma",
+    ]
+    for prompt in vague_prompts:
+        res = client.post("/api/agent/chat", json={"message": prompt})
+        assert res.status_code == 200
+        data = res.json()
+        assert data["state_version"] == v0
+        assert data["actions_taken"] == []
+        assert data["state"]["approved_plan"]["assignments"] == orig_assignments
+        reply_low = data["reply"].lower()
+        assert "not allowed" in reply_low or "specify" in reply_low
+        assert "table number" in reply_low

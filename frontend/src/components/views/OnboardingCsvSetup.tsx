@@ -10,6 +10,7 @@ import {
 import { api } from "../../api/client";
 import type { CreateWeddingRequest, WeddingState } from "../../types/wedding";
 import { MarigoldIcon } from "../common/Icons";
+import { WinterSnowfall } from "../common/WinterSnowfall";
 
 interface OnboardingCsvSetupProps {
   organizerEmail: string;
@@ -23,9 +24,7 @@ export const OnboardingCsvSetup: React.FC<OnboardingCsvSetupProps> = ({
   onSignOut,
 }) => {
   const [form, setForm] = useState<CreateWeddingRequest>({
-    wedding_name: "Meera & Rohan — Winter Reception",
-    couple_names: "Meera Kapoor & Rohan Malhotra",
-    event_date: "2026-12-20",
+    wedding_name: "Winter Wedding Reception",
     width: 56,
     height: 44,
     table_count: 60,
@@ -86,8 +85,9 @@ export const OnboardingCsvSetup: React.FC<OnboardingCsvSetupProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#0D1829] text-[#2D1E17] flex items-center justify-center p-4">
-      <div className="w-full max-w-xl rounded-2xl border border-[#C9A96E]/60 bg-[#FAF5EB] shadow-2xl overflow-hidden">
+    <div className="relative min-h-screen bg-[#0D1829] text-[#2D1E17] flex items-center justify-center p-4 overflow-hidden">
+      <WinterSnowfall mode="flurry" showAtmosphere />
+      <div className="relative z-10 w-full max-w-xl rounded-2xl border border-[#C9A96E]/70 bg-[#FAF5EB]/96 backdrop-blur-md shadow-[0_24px_60px_rgba(4,10,22,0.58)] overflow-hidden">
         <div className="bg-[#3D0F1C] px-6 py-4 text-amber-50 flex items-center justify-between border-b border-amber-400/30">
           <div className="flex items-center gap-2.5">
             <MarigoldIcon className="w-6 h-6 text-amber-300" />
@@ -167,26 +167,6 @@ export const OnboardingCsvSetup: React.FC<OnboardingCsvSetupProps> = ({
                 className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5"
               />
             </label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block">
-                <span className="font-semibold text-stone-700">Couple Names</span>
-                <input
-                  type="text"
-                  value={form.couple_names}
-                  onChange={(e) => setForm({ ...form, couple_names: e.target.value })}
-                  className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5"
-                />
-              </label>
-              <label className="block">
-                <span className="font-semibold text-stone-700">Reception Date</span>
-                <input
-                  type="date"
-                  value={form.event_date}
-                  onChange={(e) => setForm({ ...form, event_date: e.target.value })}
-                  className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5"
-                />
-              </label>
-            </div>
             <div className="grid grid-cols-4 gap-2">
               <label className="block">
                 <span className="font-semibold text-stone-700">Tables</span>

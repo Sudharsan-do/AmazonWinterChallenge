@@ -19,18 +19,93 @@
 /* Subtle GPU-composited snowfall spanning the estate exterior */
 @keyframes snowfall-slow {
   0% {
-    transform: translate3d(0px, -220px, 0);
+    transform: translate3d(0px, -260px, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--snow-op, 0.85);
+  }
+  50% {
+    transform: translate3d(var(--snow-sway, 42px), 1100px, 0);
+  }
+  88% {
+    opacity: var(--snow-op, 0.78);
+  }
+  100% {
+    transform: translate3d(var(--snow-drift, 96px), 2650px, 0);
+    opacity: 0;
+  }
+}
+
+/* Viewport-space falling snow with organic lateral sway */
+@keyframes winter-fall-a {
+  0% {
+    transform: translate3d(0px, -8vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--flake-op, 0.75);
+  }
+  28% {
+    transform: translate3d(var(--flake-sway, 22px), 26vh, 0) rotate(85deg);
+  }
+  56% {
+    transform: translate3d(calc(var(--flake-sway, 22px) * -0.65), 58vh, 0) rotate(190deg);
+  }
+  82% {
+    transform: translate3d(calc(var(--flake-sway, 22px) * 0.85), 86vh, 0) rotate(290deg);
+    opacity: var(--flake-op, 0.72);
+  }
+  100% {
+    transform: translate3d(var(--flake-drift, 18px), 110vh, 0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes winter-fall-b {
+  0% {
+    transform: translate3d(0px, -10vh, 0) rotate(0deg);
     opacity: 0;
   }
   12% {
-    opacity: 0.85;
+    opacity: var(--flake-op, 0.7);
+  }
+  34% {
+    transform: translate3d(calc(var(--flake-sway, 28px) * -0.85), 30vh, 0) rotate(-95deg);
+  }
+  65% {
+    transform: translate3d(calc(var(--flake-sway, 28px) * 0.7), 66vh, 0) rotate(-210deg);
   }
   88% {
-    opacity: 0.78;
+    opacity: var(--flake-op, 0.68);
   }
   100% {
-    transform: translate3d(64px, 1650px, 0);
+    transform: translate3d(calc(var(--flake-drift, 24px) * -1), 112vh, 0) rotate(-360deg);
     opacity: 0;
+  }
+}
+
+/* Soft winter night star twinkle */
+@keyframes star-twinkle {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.25);
+  }
+}
+
+/* Gentle northern-lights / frost aurora breathing shimmer */
+@keyframes aurora-drift {
+  0%, 100% {
+    opacity: 0.24;
+    transform: translate3d(-2%, 0, 0) scaleX(1);
+  }
+  50% {
+    opacity: 0.42;
+    transform: translate3d(2%, 1.5%, 0) scaleX(1.06);
   }
 }
 
@@ -110,6 +185,52 @@
   animation-delay: var(--snow-delay, 0s);
 }
 
+.anim-winter-a {
+  will-change: transform, opacity;
+  animation: winter-fall-a var(--flake-dur, 14s) linear infinite;
+  animation-delay: var(--flake-delay, 0s);
+}
+
+.anim-winter-b {
+  will-change: transform, opacity;
+  animation: winter-fall-b var(--flake-dur, 17s) linear infinite;
+  animation-delay: var(--flake-delay, 0s);
+}
+
+.anim-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: star-twinkle var(--twinkle-dur, 4.2s) ease-in-out infinite;
+  animation-delay: var(--twinkle-delay, 0s);
+}
+
+.anim-aurora {
+  will-change: transform, opacity;
+  animation: aurora-drift 18s ease-in-out infinite;
+}
+
+/* Signature Winter-Shaadi frosted glass chrome: warm cream + crisp ice rim highlight */
+.frost-pill {
+  background: linear-gradient(145deg, rgba(255, 253, 249, 0.92), rgba(242, 247, 253, 0.86));
+  border: 1px solid rgba(201, 169, 110, 0.58);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(186, 230, 253, 0.35),
+    0 8px 24px rgba(5, 13, 28, 0.38);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.frost-card {
+  background: linear-gradient(160deg, rgba(255, 253, 248, 0.96), rgba(240, 247, 255, 0.93));
+  border: 1px solid rgba(201, 169, 110, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 18px 40px rgba(4, 10, 22, 0.46);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
 .anim-airflow {
   stroke-dasharray: 8 10;
   animation: airflow-drift 3.4s linear infinite;
@@ -143,6 +264,10 @@
 }
 
 .reduced-motion .anim-snow,
+.reduced-motion .anim-winter-a,
+.reduced-motion .anim-winter-b,
+.reduced-motion .anim-twinkle,
+.reduced-motion .anim-aurora,
 .reduced-motion .anim-airflow,
 .reduced-motion .anim-diya,
 .reduced-motion .anim-steam,
@@ -153,6 +278,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .anim-snow,
+  .anim-winter-a,
+  .anim-winter-b,
+  .anim-twinkle,
+  .anim-aurora,
   .anim-airflow,
   .anim-diya,
   .anim-steam,

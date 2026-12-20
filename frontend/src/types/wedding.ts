@@ -205,26 +205,7 @@ export interface AuthConfig {
   app_client_id?: string | null;
   cognito_domain?: string | null;
   email_test_mode: boolean;
-  otp_test_mode?: boolean;
   test_recipient_email?: string | null;
-}
-
-export interface OtpRequestResponse {
-  sent: boolean;
-  email: string;
-  delivery_transport: string;
-  expires_in_seconds: number;
-  test_mode_hint?: string | null;
-}
-
-export interface OtpVerifyResponse {
-  authenticated: boolean;
-  access_token: string;
-  expires_in_seconds: number;
-  user: {
-    email: string;
-    auth_mode: string;
-  };
 }
 
 export interface StateHistorySummary {
@@ -313,18 +294,34 @@ export interface InvitationSendResponse {
   details: Array<Record<string, unknown>>;
 }
 
+export interface AgentSeatDiff {
+  added_count: number;
+  moved_count: number;
+  removed_count: number;
+  unchanged_count: number;
+  diffs: GuestMoveDiff[];
+}
+
 export interface AgentChatResponse {
   reply: string;
   used_bedrock: boolean;
   actions_taken: Array<Record<string, unknown>>;
+  seat_diff?: AgentSeatDiff | null;
   state_version: number;
   state: WeddingState;
 }
 
+export type AgentStreamEvent =
+  | { type: "status"; provider: string; label: string }
+  | { type: "tool_start"; tool_use_id: string; tool: string }
+  | { type: "tool_end"; tool_use_id: string; tool: string; status: string }
+  | { type: "text_delta"; delta: string }
+  | { type: "done"; payload: AgentChatResponse };
+
 export interface CreateWeddingRequest {
   wedding_name: string;
-  couple_names: string;
-  event_date: string;
+  couple_names?: string;
+  event_date?: string;
   width: number;
   height: number;
   table_count: number;
