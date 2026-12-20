@@ -80,7 +80,6 @@
      "profile"
     ],
     "CallbackURLs": [
-     "http://localhost:5173/",
      "http://localhost:5173/"
     ],
     "ClientName": "shaadi-spa-pkce",
@@ -88,7 +87,6 @@
     "GenerateSecret": false,
     "IdTokenValidity": 60,
     "LogoutURLs": [
-     "http://localhost:5173/",
      "http://localhost:5173/"
     ],
     "PreventUserExistenceErrors": "ENABLED",
@@ -326,7 +324,7 @@
     ],
     "Code": {
      "ImageUri": {
-      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:b0c570acf4500dfd5f191fdedffc18b7ccff93b8001cfa5c146b16edfd6b6b5f"
+      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:3a5cd24227fdd768c3cf748ad3418ae080710e758c5259bc0edebccc76cebfb7"
      }
     },
     "Environment": {
@@ -384,7 +382,7 @@
    ],
    "Metadata": {
     "aws:cdk:path": "ShaadiSolverStack/ShaadiApiLambda/Resource",
-    "aws:asset:path": "asset.b0c570acf4500dfd5f191fdedffc18b7ccff93b8001cfa5c146b16edfd6b6b5f",
+    "aws:asset:path": "asset.3a5cd24227fdd768c3cf748ad3418ae080710e758c5259bc0edebccc76cebfb7",
     "aws:asset:dockerfile-path": "Dockerfile.lambda",
     "aws:asset:property": "Code.ImageUri"
    }
@@ -522,7 +520,7 @@
     ],
     "Code": {
      "ImageUri": {
-      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:b0c570acf4500dfd5f191fdedffc18b7ccff93b8001cfa5c146b16edfd6b6b5f"
+      "Fn::Sub": "426143721277.dkr.ecr.ap-south-1.${AWS::URLSuffix}/cdk-hnb659fds-container-assets-426143721277-ap-south-1:3a5cd24227fdd768c3cf748ad3418ae080710e758c5259bc0edebccc76cebfb7"
      }
     },
     "Environment": {
@@ -585,7 +583,7 @@
    ],
    "Metadata": {
     "aws:cdk:path": "ShaadiSolverStack/ShaadiMailerLambda/Resource",
-    "aws:asset:path": "asset.b0c570acf4500dfd5f191fdedffc18b7ccff93b8001cfa5c146b16edfd6b6b5f",
+    "aws:asset:path": "asset.3a5cd24227fdd768c3cf748ad3418ae080710e758c5259bc0edebccc76cebfb7",
     "aws:asset:dockerfile-path": "Dockerfile.lambda",
     "aws:asset:property": "Code.ImageUri"
    }
@@ -625,7 +623,6 @@
       "*"
      ],
      "AllowOrigins": [
-      "http://localhost:5173",
       "http://localhost:5173"
      ]
     },

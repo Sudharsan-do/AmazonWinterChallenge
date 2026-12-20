@@ -73,6 +73,10 @@ class ShaadiSolverStack(cdk.Stack):
             cognito_domain=cognito.CognitoDomainOptions(domain_prefix=domain_prefix),
         )
 
+        frontend_origin = frontend_url.rstrip("/")
+        app_callback_urls = list(dict.fromkeys([f"{frontend_origin}/", "http://localhost:5173/"]))
+        cors_origins = list(dict.fromkeys([frontend_origin, "http://localhost:5173"]))
+
         app_client = user_pool.add_client(
             "SpaPublicClient",
             user_pool_client_name="shaadi-spa-pkce",
@@ -84,8 +88,8 @@ class ShaadiSolverStack(cdk.Stack):
                     cognito.OAuthScope.EMAIL,
                     cognito.OAuthScope.PROFILE,
                 ],
-                callback_urls=[f"{frontend_url}/", "http://localhost:5173/"],
-                logout_urls=[f"{frontend_url}/", "http://localhost:5173/"],
+                callback_urls=app_callback_urls,
+                logout_urls=app_callback_urls,
             ),
             prevent_user_existence_errors=True,
             enable_token_revocation=True,
@@ -235,7 +239,7 @@ class ShaadiSolverStack(cdk.Stack):
                     "X-Guest-Auth-Token",
                 ],
                 allow_methods=[apigwv2.CorsHttpMethod.ANY],
-                allow_origins=[frontend_url, "http://localhost:5173"],
+                allow_origins=cors_origins,
             ),
         )
         # Public discovery & guest self-RSVP endpoints (guest routes verify signed DB token)

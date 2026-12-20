@@ -1,19 +1,50 @@
 # Python
-backend/.venv/
+.venv/
+venv/
 __pycache__/
 *.py[cod]
+*$py.class
 *.egg-info/
 .pytest_cache/
+.coverage
+htmlcov/
+
+# Local data & SQLite
 data/
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 
-# Frontend
-frontend/node_modules/
-frontend/dist/
-.vite/
+# Environment & secrets
+.env
+.env.*
+!.env.example
+.secrets/
 
-# OS & Editors
+# AWS CDK
+cdk.out/
+**/cdk.out/
+cdk-outputs.json
+**/cdk-outputs.json
+.cdk.staging/
+
+# AWS Amplify
+.amplify/
+**/.amplify/
+amplify_outputs.json
+amplifyconfiguration.json
+
+# Frontend (Node / Vite / TypeScript)
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.vite/
+*.tsbuildinfo
+
+# Logs & OS / Editors
+*.log
 .DS_Store
 .vscode/
 .idea/
